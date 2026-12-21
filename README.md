@@ -35,7 +35,10 @@ text (`description`) or markup (`description_html`).
 ## API
 
 `GET /health` is open (container liveness). Everything under `/api/**` requires a
-Bearer token.
+Bearer token. The full contract is the OpenAPI document
+[`app/openapi/openapi.yaml`](app/openapi/openapi.yaml), generated from the code and
+attached to every release. It is guarded by `OpenApiDocumentIT`: after changing an
+endpoint or a record, run `mvn verify -Dopenapi.update=true` and commit the diff.
 
 | Method | Path | Notes |
 |---|---|---|
@@ -111,6 +114,7 @@ extension, so the database owner can create it).
 | `verify` | every pull request, every push, every tag | `mvn -B -ntp verify` — unit tests plus the Testcontainers integration tests; a red run blocks every publish |
 | `publish-image` | pushes (and manual runs) on `main` | builds and pushes the container image |
 | `publish-adapter` | `v*` tag pushes | releases `de.homelabs:projects-mcp` to GitHub Packages |
+| `publish-openapi` | `v*` tag pushes | attaches `openapi-vX.Y.Z.yaml` to the GitHub release (created if absent) |
 
 Flow: feature branch → pull request (`verify`) → merge to `main` (verify + image).
 The image is `ghcr.io/1sm1rk/homelabs-projects` tagged `latest` and `sha-<commit>`,

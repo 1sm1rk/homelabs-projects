@@ -1,0 +1,1632 @@
+openapi: 3.1.0
+info:
+  description: "Project-management backend: projects, work packages, tasks, labels,\
+    \ comments, activity and attachments. JSON field names are snake_case; every error\
+    \ is {\"error\": ...}."
+  title: homelabs-projects API
+  version: "1"
+servers:
+- url: /
+security:
+- bearer: []
+paths:
+  /api/activities:
+    get:
+      operationId: activity_list
+      parameters:
+      - in: query
+        name: parent
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Activity"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+      tags:
+      - Activity
+  /api/attachments:
+    get:
+      operationId: attachment_list
+      parameters:
+      - in: query
+        name: parent
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Attachment"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+      tags:
+      - Attachment
+    post:
+      operationId: attachment_upload
+      parameters:
+      - in: query
+        name: parent
+        required: true
+        schema:
+          type: string
+      - in: header
+        name: X-Mcp-Source
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Attachment"
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Attachment
+  /api/attachments/{id}:
+    delete:
+      operationId: attachment_delete
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: X-Mcp-Source
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DeletedAttachment"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Attachment
+    get:
+      operationId: attachment_get
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Attachment"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+      tags:
+      - Attachment
+  /api/attachments/{id}/content:
+    get:
+      operationId: attachment_content
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+      tags:
+      - Attachment
+  /api/comments:
+    get:
+      operationId: comment_list
+      parameters:
+      - in: query
+        name: parent
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Comment"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+      tags:
+      - Comment
+    post:
+      operationId: comment_create
+      parameters:
+      - in: header
+        name: X-Mcp-Source
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCommentRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Comment"
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Comment
+  /api/labels:
+    get:
+      operationId: label_list
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Label"
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+      tags:
+      - Label
+  /api/projects:
+    get:
+      operationId: project_find
+      parameters:
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: label
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: q
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProjectSummary"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+      tags:
+      - Project
+    post:
+      operationId: project_create
+      parameters:
+      - in: header
+        name: X-Mcp-Source
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Project"
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Project
+  /api/projects/{idOrCode}:
+    get:
+      operationId: project_get
+      parameters:
+      - in: path
+        name: idOrCode
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Project"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+      tags:
+      - Project
+    patch:
+      operationId: project_update
+      parameters:
+      - in: path
+        name: idOrCode
+        required: true
+        schema:
+          type: string
+      - in: header
+        name: X-Mcp-Source
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProjectRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Project"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Project
+  /api/projects/{idOrCode}/activate:
+    post:
+      operationId: project_activate
+      parameters:
+      - in: path
+        name: idOrCode
+        required: true
+        schema:
+          type: string
+      - in: header
+        name: X-Mcp-Source
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Project"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Project
+  /api/projects/{idOrCode}/archive:
+    post:
+      operationId: project_archive
+      parameters:
+      - in: path
+        name: idOrCode
+        required: true
+        schema:
+          type: string
+      - in: header
+        name: X-Mcp-Source
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Project"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Project
+  /api/projects/{idOrCode}/deactivate:
+    post:
+      operationId: project_deactivate
+      parameters:
+      - in: path
+        name: idOrCode
+        required: true
+        schema:
+          type: string
+      - in: header
+        name: X-Mcp-Source
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Project"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Project
+  /api/projects/{idOrCode}/work-packages:
+    post:
+      operationId: workPackage_create
+      parameters:
+      - in: path
+        name: idOrCode
+        required: true
+        schema:
+          type: string
+      - in: header
+        name: X-Mcp-Source
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWorkPackageRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WorkPackage"
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - WorkPackage
+  /api/tasks:
+    get:
+      operationId: task_find
+      parameters:
+      - in: query
+        name: project
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: wp
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: assignee
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: due_before
+        required: false
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: q
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: include_inactive_projects
+        required: false
+        schema:
+          type: boolean
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ItemSummary"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+      tags:
+      - Task
+    post:
+      operationId: task_create
+      parameters:
+      - in: header
+        name: X-Mcp-Source
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Task"
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Task
+  /api/tasks/{idOrRef}:
+    get:
+      operationId: task_get
+      parameters:
+      - in: path
+        name: idOrRef
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Task"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+      tags:
+      - Task
+    patch:
+      operationId: task_update
+      parameters:
+      - in: path
+        name: idOrRef
+        required: true
+        schema:
+          type: string
+      - in: header
+        name: X-Mcp-Source
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTaskRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Task"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Task
+  /api/work-packages:
+    get:
+      operationId: workPackage_find
+      parameters:
+      - in: query
+        name: project
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: assignee
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: q
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: include_inactive_projects
+        required: false
+        schema:
+          type: boolean
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ItemSummary"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+      tags:
+      - WorkPackage
+  /api/work-packages/{idOrRef}:
+    get:
+      operationId: workPackage_get
+      parameters:
+      - in: path
+        name: idOrRef
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WorkPackage"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+      tags:
+      - WorkPackage
+    patch:
+      operationId: workPackage_update
+      parameters:
+      - in: path
+        name: idOrRef
+        required: true
+        schema:
+          type: string
+      - in: header
+        name: X-Mcp-Source
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWorkPackageRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WorkPackage"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - WorkPackage
+  /health:
+    get:
+      operationId: health_health
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+          description: OK
+      tags:
+      - Health
+  /mfe/descriptor:
+    get:
+      operationId: mfeDescriptor_descriptor
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Descriptor"
+          description: OK
+      tags:
+      - MfeDescriptor
+components:
+  schemas:
+    Activity:
+      properties:
+        actor_name:
+          type: string
+        actor_sub:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        detail:
+          type: string
+        entity_id:
+          type: string
+          format: uuid
+        entity_type:
+          type: string
+          enum:
+          - project
+          - work_package
+          - task
+        event_type:
+          type: string
+        id:
+          type: string
+          format: uuid
+        source:
+          type: string
+    Attachment:
+      properties:
+        byte_size:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+        entity_id:
+          type: string
+          format: uuid
+        entity_type:
+          type: string
+          enum:
+          - project
+          - work_package
+          - task
+        filename:
+          type: string
+        id:
+          type: string
+          format: uuid
+        mime_type:
+          type: string
+        sha256:
+          type: string
+        uploaded_by_name:
+          type: string
+        uploaded_by_sub:
+          type: string
+    Comment:
+      properties:
+        author_name:
+          type: string
+        author_sub:
+          type: string
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        entity_id:
+          type: string
+          format: uuid
+        entity_type:
+          type: string
+          enum:
+          - project
+          - work_package
+          - task
+        id:
+          type: string
+          format: uuid
+    CreateCommentRequest:
+      properties:
+        parent:
+          type: string
+          minLength: 1
+        text:
+          type: string
+          maxLength: 4000
+          minLength: 0
+      required:
+      - parent
+      - text
+    CreateProjectRequest:
+      properties:
+        description:
+          type: string
+        description_html:
+          type: string
+        labels:
+          type: array
+          items:
+            type: string
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        short_code:
+          type: string
+          pattern: "^[A-Za-z0-9]{2,6}$"
+      required:
+      - name
+    CreateTaskRequest:
+      properties:
+        assignee_sub:
+          type: string
+        description:
+          type: string
+        description_html:
+          type: string
+        due_date:
+          type: string
+        labels:
+          type: array
+          items:
+            type: string
+        project:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        work_package_id:
+          type: string
+      required:
+      - project
+      - title
+    CreateWorkPackageRequest:
+      properties:
+        assignee_sub:
+          type: string
+        description:
+          type: string
+        description_html:
+          type: string
+        due_date:
+          type: string
+        labels:
+          type: array
+          items:
+            type: string
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - title
+    DeletedAttachment:
+      properties:
+        message:
+          type: string
+    Descriptor:
+      properties:
+        element:
+          type: string
+        entry:
+          type: string
+        id:
+          type: string
+        nav:
+          $ref: "#/components/schemas/Nav"
+        version:
+          type: string
+    HealthResponse:
+      properties:
+        service:
+          type: string
+        status:
+          type: string
+    ItemSummary:
+      properties:
+        assignee_name:
+          type: string
+        assignee_sub:
+          type: string
+        due_date:
+          type: string
+          format: date
+        excerpt:
+          type: string
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        sort_order:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - todo
+          - in_progress
+          - blocked
+          - done
+          - cancelled
+        title:
+          type: string
+        work_package_id:
+          type: string
+          format: uuid
+        work_package_reference:
+          type: string
+    Label:
+      properties:
+        color:
+          type: string
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    Nav:
+      properties:
+        icon:
+          type: string
+        label:
+          $ref: "#/components/schemas/Label"
+        order:
+          type: integer
+          format: int32
+    Project:
+      properties:
+        created_at:
+          type: string
+          format: date-time
+        description_html:
+          type: string
+        description_text:
+          type: string
+        id:
+          type: string
+          format: uuid
+        labels:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        name:
+          type: string
+        owner_name:
+          type: string
+        owner_sub:
+          type: string
+        short_code:
+          type: string
+        status:
+          type: string
+          enum:
+          - active
+          - deactivated
+          - archived
+        updated_at:
+          type: string
+          format: date-time
+    ProjectSummary:
+      properties:
+        excerpt:
+          type: string
+        id:
+          type: string
+          format: uuid
+        labels:
+          type: array
+          items:
+            type: string
+        name:
+          type: string
+        owner_name:
+          type: string
+        reference:
+          type: string
+        status:
+          type: string
+          enum:
+          - active
+          - deactivated
+          - archived
+        updated_at:
+          type: string
+          format: date-time
+    Task:
+      properties:
+        assignee_name:
+          type: string
+        assignee_sub:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        description_html:
+          type: string
+        description_text:
+          type: string
+        due_date:
+          type: string
+          format: date
+        id:
+          type: string
+          format: uuid
+        labels:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        project_id:
+          type: string
+          format: uuid
+        project_short_code:
+          type: string
+        reference:
+          type: string
+        seq:
+          type: integer
+          format: int32
+        sort_order:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - todo
+          - in_progress
+          - blocked
+          - done
+          - cancelled
+        title:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+        work_package_id:
+          type: string
+          format: uuid
+        work_package_reference:
+          type: string
+    UpdateProjectRequest:
+      properties:
+        description:
+          type: string
+        description_html:
+          type: string
+        labels:
+          type: array
+          items:
+            type: string
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+    UpdateTaskRequest:
+      properties:
+        assignee_sub:
+          type: string
+        description:
+          type: string
+        description_html:
+          type: string
+        due_date:
+          type: string
+        labels:
+          type: array
+          items:
+            type: string
+        sort_order:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - todo
+          - in_progress
+          - blocked
+          - done
+          - cancelled
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        work_package_id:
+          type: string
+    UpdateWorkPackageRequest:
+      properties:
+        assignee_sub:
+          type: string
+        description:
+          type: string
+        description_html:
+          type: string
+        due_date:
+          type: string
+        labels:
+          type: array
+          items:
+            type: string
+        sort_order:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - todo
+          - in_progress
+          - blocked
+          - done
+          - cancelled
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+    WorkPackage:
+      properties:
+        assignee_name:
+          type: string
+        assignee_sub:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        description_html:
+          type: string
+        description_text:
+          type: string
+        due_date:
+          type: string
+          format: date
+        id:
+          type: string
+          format: uuid
+        labels:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        project_id:
+          type: string
+          format: uuid
+        project_short_code:
+          type: string
+        reference:
+          type: string
+        seq:
+          type: integer
+          format: int32
+        sort_order:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - todo
+          - in_progress
+          - blocked
+          - done
+          - cancelled
+        title:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+  securitySchemes:
+    bearer:
+      bearerFormat: JWT
+      scheme: bearer
+      type: http
