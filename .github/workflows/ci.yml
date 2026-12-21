@@ -2,7 +2,7 @@
 #
 # Flow: feature branch -> pull request (verify) -> merge to main (verify +
 # container image). The adapter is released from a tag: vX.Y.Z -> verify +
-# GitHub Packages release.
+# GitHub Packages release + the OpenAPI document as a GitHub release asset.
 #
 # A red `verify` blocks every publish: both publish jobs declare it as a
 # dependency, so nothing is ever built or released from unverified code.
@@ -146,3 +146,26 @@ jobs:
           mvn -B -ntp -s "$RUNNER_TEMP/settings.xml" \
             -DaltDeploymentRepository="github::https://maven.pkg.github.com/1sm1rk/homelabs-projects" \
             -pl projects-mcp -am deploy -DskipTests
+
+  # The committed OpenAPI document (app/openapi/openapi.yaml) rides along with every
+  # release. `verify` already proved it equals what the code at this tag generates
+  # (OpenApiDocumentIT), so the asset is the API of exactly this release.
+  publish-openapi:
+    name: publish-openapi
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Attach the OpenAPI document to the release
+        run: |
+          asset="$RUNNER_TEMP/openapi-${GITHUB_REF_NAME}.yaml"
+          cp app/openapi/openapi.yaml "$asset"
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+          fi
+          gh release upload "$GITHUB_REF_NAME" "$asset" --clobber

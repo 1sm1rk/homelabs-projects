@@ -18,6 +18,10 @@
         <!-- OWASP Java HTML Sanitizer: server-side allowlist sanitizing of all canonical
              HTML (current release at implementation time, verified on Maven Central). -->
         <owasp-sanitizer.version>20261011.1</owasp-sanitizer.version>
+        <!-- springdoc-openapi: the Boot-4 line (3.x); generates the OpenAPI document from
+             the controllers and records (current release at implementation time, verified
+             on Maven Central). -->
+        <springdoc.version>3.3.0</springdoc.version>
     </properties>
 
     <dependencies>
@@ -59,6 +63,14 @@
             <groupId>com.googlecode.owasp-java-html-sanitizer</groupId>
             <artifactId>owasp-java-html-sanitizer</artifactId>
             <version>${owasp-sanitizer.version}</version>
+        </dependency>
+        <!-- The OpenAPI document is generated from the code, so it cannot drift from the
+             endpoints; the runtime endpoint stays disabled (application.yml), the build
+             test OpenApiDocumentIT is what produces and guards the committed file. -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+            <version>${springdoc.version}</version>
         </dependency>
         <!-- JDBC driver; version managed by the Spring Boot BOM. -->
         <dependency>

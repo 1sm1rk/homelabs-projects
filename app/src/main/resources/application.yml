@@ -19,6 +19,16 @@ spring:
       max-file-size: 64MB
       max-request-size: 64MB
 
+springdoc:
+  api-docs:
+    # Off in every deployment: the document is a build artifact (app/openapi/openapi.yaml,
+    # written and guarded by OpenApiDocumentIT), not a runtime surface.
+    enabled: false
+  # Sorted keys: the committed document must be byte-stable between runs.
+  writer-with-order-by-keys: true
+  swagger-ui:
+    enabled: false
+
 projects:
   api:
     # OAuth 2.0 resource server on the REST API. The Stage-1 caller is the MCP
