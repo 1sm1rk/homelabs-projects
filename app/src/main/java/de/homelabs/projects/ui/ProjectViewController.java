@@ -25,9 +25,11 @@ import de.homelabs.projects.domain.CommentService;
 import de.homelabs.projects.domain.EntityType;
 import de.homelabs.projects.domain.ItemStatus;
 import de.homelabs.projects.domain.ItemSummary;
+import de.homelabs.projects.domain.OverviewService;
 import de.homelabs.projects.domain.Project;
 import de.homelabs.projects.domain.ProjectService;
 import de.homelabs.projects.domain.ProjectStatus;
+import de.homelabs.projects.domain.ProjectSummary;
 import de.homelabs.projects.domain.TaskService;
 import de.homelabs.projects.domain.WorkPackageService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -53,10 +55,11 @@ class ProjectViewController {
     private final AttachmentService attachments;
     private final AccessService access;
     private final AdministrationService administration;
+    private final OverviewService overview;
 
     ProjectViewController(ProjectService projects, WorkPackageService workPackages, TaskService tasks,
             CommentService comments, ActivityService activities, AttachmentService attachments,
-            AccessService access, AdministrationService administration) {
+            AccessService access, AdministrationService administration, OverviewService overview) {
         this.projects = projects;
         this.workPackages = workPackages;
         this.tasks = tasks;
@@ -65,6 +68,7 @@ class ProjectViewController {
         this.attachments = attachments;
         this.access = access;
         this.administration = administration;
+        this.overview = overview;
     }
 
     /** One line of the plan: a work package, a task below it, or a task without one. */
@@ -73,11 +77,18 @@ class ProjectViewController {
 
     @GetMapping({ "/ui", "/ui/" })
     String list(@RequestParam(defaultValue = "active") String status, @RequestParam(defaultValue = "") String q,
-            Model model, HttpServletRequest request, Locale locale) {
+            @RequestParam(defaultValue = "list") String view, Model model, HttpServletRequest request, Locale locale) {
         UiSupport.prepare(model, request, locale);
         List<ProjectStatus> statuses = status.isBlank() ? List.of(ProjectStatus.values())
                 : List.of(ProjectStatus.parse(status));
-        model.addAttribute("projects", projects.find(statuses, null, q, LIMIT));
+        List<ProjectSummary> found = projects.find(statuses, null, q, LIMIT);
+        List<ProjectSummary> active = projects.find(List.of(ProjectStatus.active), null, "", LIMIT);
+        model.addAttribute("projects", found);
+        model.addAttribute("activeCount", active.size());
+        // The figures describe the running work, whatever the list is filtered to.
+        model.addAttribute("totals", overview.of(active.stream().map(ProjectSummary::id).toList()).totals());
+        model.addAttribute("progress", overview.of(found.stream().map(ProjectSummary::id).toList()).projects());
+        model.addAttribute("view", "cards".equals(view) ? "cards" : "list");
         model.addAttribute("status", status);
         model.addAttribute("q", q);
         model.addAttribute("statuses", ProjectStatus.values());
@@ -89,22 +100,29 @@ class ProjectViewController {
     String plan(@PathVariable String code, @AuthenticationPrincipal Jwt jwt, Model model,
             HttpServletRequest request, Locale locale) {
         Project project = page(model, request, locale, code, "plan");
+        work(project, jwt, model);
+        return "projects/project";
+    }
+
+    private void work(Project project, Jwt jwt, Model model) {
         var packages = workPackages.find(new WorkPackageService.Filter(project.shortCode(), List.of(), null, null,
                 true, LIMIT), UiSupport.caller(jwt));
         var allTasks = tasks.find(new TaskService.Filter(project.shortCode(), null, List.of(), null, null, null,
                 true, LIMIT), UiSupport.caller(jwt));
-        model.addAttribute("rows", rows(packages, allTasks));
+        List<Row> rows = rows(packages, allTasks);
+        model.addAttribute("rows", rows);
+        model.addAttribute("lanes", lanes(rows));
         model.addAttribute("packages", packages);
         model.addAttribute("people", access.assignable(project.id()));
-        return "projects/project";
     }
 
-    @GetMapping("/ui/" + CODE + "/{tab:comments|activity|attachments|access}")
-    String tab(@PathVariable String code, @PathVariable String tab, Model model, HttpServletRequest request,
-            Locale locale) {
+    @GetMapping("/ui/" + CODE + "/{tab:board|comments|activity|attachments|access}")
+    String tab(@PathVariable String code, @PathVariable String tab, @AuthenticationPrincipal Jwt jwt, Model model,
+            HttpServletRequest request, Locale locale) {
         Project project = page(model, request, locale, code, tab);
         String parent = "project:" + project.shortCode();
         switch (tab) {
+            case "board" -> work(project, jwt, model);
             case "comments" -> model.addAttribute("comments", comments.list(parent, LIMIT));
             case "activity" -> model.addAttribute("activities",
                     activities.list(EntityType.project, project.id(), LIMIT));
@@ -205,7 +223,23 @@ class ProjectViewController {
         model.addAttribute("admin", admin);
         model.addAttribute("write", access.canWrite(project.id()) && project.status() != ProjectStatus.archived);
         model.addAttribute("itemStatuses", ItemStatus.values());
+        model.addAttribute("summary", overview.of(List.of(project.id())).projects().get(project.id()));
+        String parent = "project:" + project.shortCode();
+        model.addAttribute("commentCount", comments.list(parent, LIMIT).size());
+        model.addAttribute("attachmentCount", attachments.list(parent, LIMIT).size());
         return project;
+    }
+
+    /** The board's columns; cancelled work only gets one if there is any. */
+    private static Map<ItemStatus, List<Row>> lanes(List<Row> rows) {
+        Map<ItemStatus, List<Row>> lanes = new LinkedHashMap<>();
+        for (ItemStatus status : ItemStatus.values()) {
+            List<Row> own = rows.stream().filter(row -> row.item().status() == status).toList();
+            if (status != ItemStatus.cancelled || !own.isEmpty()) {
+                lanes.put(status, own);
+            }
+        }
+        return lanes;
     }
 
     /** Work packages in plan order, each followed by its tasks; tasks without one at the end. */

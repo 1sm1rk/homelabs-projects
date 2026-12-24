@@ -1,9 +1,18 @@
-/* Projects micro frontend: only its own classes; colours, type and sizes come from the
-   shell's tokens and shared components. */
+/* Projects micro frontend: only its own classes; everything that looks like something
+   comes from the shell's shared components. Here: the columns of the two lists. */
 @layer mfe {
-.projects-root .projects-description { margin-bottom: var(--space-6); }
-.projects-root .projects-spacer { display: inline-block; width: 24px; }
-.projects-root .projects-search { width: 240px; }
+.projects-root .projects-overview { grid-template-columns: minmax(240px, 2.2fr) 130px minmax(130px, 1fr) 110px 100px; }
+.projects-root .projects-plan { grid-template-columns: minmax(240px, 2.4fr) 130px 120px 100px; }
+.projects-root .projects-stats { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.projects-root .projects-find .ui-input { width: 200px; }
+.projects-root .projects-lead { max-width: 72ch; color: var(--color-text-muted); }
+.projects-root .projects-narrow { max-width: 420px; }
+.projects-root .projects-block { display: block; }
+.projects-root .projects-section { margin-top: var(--space-2); }
 .projects-root .projects-filter { width: auto; min-width: 180px; }
-.projects-root .projects-section { margin-top: var(--space-6); }
+.projects-root .projects-search { width: 260px; }
+@media (max-width: 1000px) {
+    .projects-root .projects-overview, .projects-root .projects-plan { grid-template-columns: minmax(0, 1fr) 130px; }
+    .projects-root .projects-overview > :nth-child(n+3), .projects-root .projects-plan > :nth-child(n+3) { display: none; }
+}
 }

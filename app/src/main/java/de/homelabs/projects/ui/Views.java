@@ -40,6 +40,10 @@ public record Views(String base, Locale locale) {
                 .format(date);
     }
 
+    public String date(Instant instant) {
+        return instant == null ? "—" : date(LocalDate.ofInstant(instant, ZONE));
+    }
+
     public String time(Instant instant) {
         return instant == null ? "—" : DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
                 .withLocale(locale).withZone(ZONE).format(instant);
@@ -57,6 +61,24 @@ public record Views(String base, Locale locale) {
 
     public String pill(ProjectStatus status) {
         return status == ProjectStatus.active ? "ui-pill ui-pill--success" : "ui-pill ui-pill--muted";
+    }
+
+    /** Colour of a tile or avatar: the same text always gets the same one. */
+    public String tone(String text) {
+        return "ui-tone-" + (text == null ? 0 : Math.floorMod(text.hashCode(), 6));
+    }
+
+    public String rowTone(ItemStatus status) {
+        return switch (status) {
+            case in_progress -> "ui-row--progress";
+            case done -> "ui-row--success";
+            case blocked -> "ui-row--warning";
+            case todo, cancelled -> "ui-row--neutral";
+        };
+    }
+
+    public String rowTone(ProjectStatus status) {
+        return status == ProjectStatus.active ? "ui-row--success" : "ui-row--neutral";
     }
 
     public static String initials(String name) {

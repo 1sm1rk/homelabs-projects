@@ -65,6 +65,15 @@ class ViewsIT extends ApiTestSupport {
         assertThat(page("/ui/SICHT/access", admin)).contains("Noch niemand zugewiesen");
         assertThat(page("/ui/SICHT/SICHT-1", admin)).contains("Paket");
         assertThat(page("/ui/SICHT/SICHT-2", admin)).contains("Unteraufgabe", "am Task", "SICHT-1");
+        assertThat(page("/ui", admin)).contains("ui-stat__value", "ui-meter", "Offene Punkte");
+        assertThat(page("/ui?view=cards", admin)).contains("ui-card--link", "Sicht Projekt");
+        assertThat(page("/ui/SICHT/board", admin)).contains("data-ui-drop=\"done\"",
+                "data-ui-drag=\"/projects/SICHT/SICHT-2/status\"");
+        assertThat(page("/ui/SICHT/SICHT-2/panel", admin)).contains("data-ui-autoopen", "name=\"back\"",
+                "am Task");
+        assertThat(form("/ui/SICHT/SICHT-2/edit", admin, "title", "Unteraufgabe", "status", "done", "back", "board",
+                "workPackage", "SICHT-1", "comment", "fertig").status()).isEqualTo(204);
+        assertThat(page("/ui/SICHT", admin)).contains("value=\"50\"");
         assertThat(page("/ui/admin", admin)).contains("Ada Admin", "Gruppe anlegen");
     }
 

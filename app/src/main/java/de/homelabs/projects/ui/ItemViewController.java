@@ -81,6 +81,16 @@ class ItemViewController {
         return "projects/item";
     }
 
+    /** The same item as a drawer over the plan or the board. */
+    @GetMapping(PATH + "/panel")
+    String panel(@PathVariable String code, @PathVariable String ref,
+            @RequestParam(defaultValue = "plan") String back, @AuthenticationPrincipal Jwt jwt, Model model,
+            HttpServletRequest request, Locale locale) {
+        show(code, ref, jwt, model, request, locale);
+        model.addAttribute("back", "board".equals(back) ? "board" : "plan");
+        return "projects/panel";
+    }
+
     @PostMapping(PATH + "/edit")
     void edit(@PathVariable String code, @PathVariable String ref, @RequestParam String title,
             @RequestParam(required = false) String description, @RequestParam String status,
@@ -88,9 +98,13 @@ class ItemViewController {
             @RequestParam(required = false, defaultValue = "") String dueDate,
             @RequestParam(required = false) Integer sortOrder,
             @RequestParam(required = false, defaultValue = "") String workPackage,
-            @RequestParam(required = false) String labels, @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) String labels,
+            @RequestParam(required = false, defaultValue = "") String comment,
+            @RequestParam(required = false) String back, @AuthenticationPrincipal Jwt jwt,
             HttpServletRequest request, HttpServletResponse response, Locale locale) {
         Item item = item(projects.get(code), ref);
+        // Checked before anything is written, so a refused comment changes nothing.
+        String note = comment.isBlank() ? null : Forms.required(comment, "comment", 4000);
         String[] content = Forms.description(description, item.descriptionHtml());
         String newTitle = Forms.required(title, "title", 200);
         if (item.isTask()) {
@@ -100,12 +114,15 @@ class ItemViewController {
             workPackages.update(UiSupport.caller(jwt), ref, new WorkPackageService.Update(newTitle, content[0],
                     content[1], ItemStatus.parse(status), assignee, dueDate, sortOrder, Forms.labels(labels)));
         }
-        UiSupport.reload(response, UiSupport.views(request, locale).url(code, ref));
+        if (note != null) {
+            comments.create(UiSupport.caller(jwt), item.type() + ":" + ref, note);
+        }
+        UiSupport.reload(response, back(UiSupport.views(request, locale), code, ref, back));
     }
 
     @PostMapping(PATH + "/status")
     void status(@PathVariable String code, @PathVariable String ref, @RequestParam String status,
-            @AuthenticationPrincipal Jwt jwt, HttpServletRequest request, HttpServletResponse response,
+            @RequestParam(required = false) String back, @AuthenticationPrincipal Jwt jwt, HttpServletRequest request, HttpServletResponse response,
             Locale locale) {
         Item item = item(projects.get(code), ref);
         ItemStatus target = ItemStatus.parse(status);
@@ -118,7 +135,7 @@ class ItemViewController {
                         new WorkPackageService.Update(null, null, null, target, null, null, null, null));
             }
         }
-        UiSupport.reload(response, UiSupport.views(request, locale).url(code, ref));
+        UiSupport.reload(response, back(UiSupport.views(request, locale), code, ref, back));
     }
 
     @PostMapping(PATH + "/comments")
@@ -128,6 +145,14 @@ class ItemViewController {
         Item item = item(projects.get(code), ref);
         comments.create(UiSupport.caller(jwt), item.type() + ":" + ref, Forms.required(text, "text", 4000));
         UiSupport.reload(response, UiSupport.views(request, locale).url(code, ref));
+    }
+
+    /** Where the reader was: the plan, the board, or else the item's own page. */
+    private static String back(Views views, String code, String ref, String back) {
+        if ("plan".equals(back)) {
+            return views.url(code);
+        }
+        return "board".equals(back) ? views.url(code, "board") : views.url(code, ref);
     }
 
     /** A reference names either kind; an item of another project is not found here. */

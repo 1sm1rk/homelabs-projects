@@ -1,0 +1,41 @@
+<dialog xmlns:th="http://www.thymeleaf.org" class="ui-drawer" id="projects-panel" data-ui-autoopen th:with="code=${project.shortCode()}, ref=${item.reference()}">
+    <form th:if="${write}" th:attr="hx-post=${v.url(code, ref, 'edit')}" hx-target="find .projects-error" hx-swap="innerHTML">
+        <input type="hidden" name="back" th:value="${back}">
+        <div class="ui-panel__header">
+            <div><span class="ui-ref" th:text="${ref}"></span><h2 class="ui-panel__title" th:text="${item.title()}"></h2></div>
+            <button class="ui-btn ui-btn--ghost ui-btn--icon" type="button" data-ui-close th:aria-label="#{close}"><svg class="ui-icon" aria-hidden="true"><use href="/shell/icons.svg#close"></use></svg></button>
+        </div>
+        <div class="ui-panel__body">
+            <th:block th:replace="~{projects/parts :: itemFields}"></th:block>
+            <div class="ui-field"><span class="ui-field__label" th:text="#{tab.comments}"></span><th:block th:replace="~{projects/parts :: feed(${comments}, #{comment.none})}"></th:block></div>
+            <label class="ui-field"><span class="ui-field__label" th:text="#{comment.new}"></span><textarea class="ui-textarea" name="comment" maxlength="4000"></textarea></label>
+            <div class="projects-error"></div>
+        </div>
+        <div class="ui-panel__footer">
+            <a class="ui-btn ui-btn--ghost" th:href="${v.url(code, ref)}" th:text="#{open.page}"></a>
+            <span class="ui-toolbar__spacer"></span>
+            <button class="ui-btn" type="button" data-ui-close th:text="#{cancel}"></button>
+            <button class="ui-btn ui-btn--primary" type="submit" th:text="#{save}"></button>
+        </div>
+    </form>
+    <th:block th:unless="${write}">
+        <div class="ui-panel__header">
+            <div><span class="ui-ref" th:text="${ref}"></span><h2 class="ui-panel__title" th:text="${item.title()}"></h2></div>
+            <button class="ui-btn ui-btn--ghost ui-btn--icon" type="button" data-ui-close th:aria-label="#{close}"><svg class="ui-icon" aria-hidden="true"><use href="/shell/icons.svg#close"></use></svg></button>
+        </div>
+        <div class="ui-panel__body">
+            <dl class="ui-record">
+                <dt th:text="#{status}"></dt><dd><span th:class="${v.pill(item.status())}" th:text="#{|item.status.${item.status().value()}|}"></span></dd>
+                <dt th:text="#{assignee}"></dt><dd th:text="${item.assigneeName() ?: '—'}"></dd>
+                <dt th:text="#{due}"></dt><dd th:text="${v.date(item.dueDate())}"></dd>
+            </dl>
+            <div class="ui-prose" th:utext="${v.html(item.descriptionHtml())}"></div>
+            <th:block th:replace="~{projects/parts :: feed(${comments}, #{comment.none})}"></th:block>
+        </div>
+        <div class="ui-panel__footer">
+            <a class="ui-btn ui-btn--ghost" th:href="${v.url(code, ref)}" th:text="#{open.page}"></a>
+            <span class="ui-toolbar__spacer"></span>
+            <button class="ui-btn" type="button" data-ui-close th:text="#{close}"></button>
+        </div>
+    </th:block>
+</dialog>
