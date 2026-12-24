@@ -121,7 +121,7 @@ public class TaskRepository {
      * rows) and answers the package reference in the project's own code.
      */
     public List<ItemSummary> find(String projectCode, UUID workPackageId, List<ItemStatus> statuses,
-            String assigneeSub, LocalDate dueBefore, String query, boolean includeInactiveProjects, int limit) {
+            String assigneeSub, LocalDate dueBefore, String query, boolean includeInactiveProjects, String viewerSub, int limit) {
         StringBuilder sql = new StringBuilder(
                 "SELECT t.id, p.short_code || '-' || t.seq AS reference, t.title, t.status, t.sort_order, "
                         + "t.assignee_sub, t.due_date, t.description_text, t.work_package_id, "
@@ -158,6 +158,7 @@ public class TaskRepository {
             params.put("like", Search.like(query));
             params.put("query", query);
         }
+        Visibility.restrict(sql, params, viewerSub);
         sql.append(" ORDER BY t.sort_order ASC, t.created_at ASC, t.id ASC LIMIT :limit");
         params.put("limit", limit);
         return jdbc.sql(sql.toString())

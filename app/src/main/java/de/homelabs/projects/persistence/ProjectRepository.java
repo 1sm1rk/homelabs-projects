@@ -112,7 +112,7 @@ public class ProjectRepository {
      * The label names of the line are read by {@link LabelRepository} in one batch per
      * list call and filled in by the service.
      */
-    public List<ProjectSummary> find(List<ProjectStatus> statuses, String label, String query, int limit) {
+    public List<ProjectSummary> find(List<ProjectStatus> statuses, String label, String query, String viewerSub, int limit) {
         StringBuilder sql = new StringBuilder(
                 "SELECT p.id, p.short_code, p.name, p.status, p.owner_name, p.updated_at, p.description_text "
                         + "FROM project p WHERE p.status IN (:statuses)");
@@ -129,6 +129,7 @@ public class ProjectRepository {
             params.put("like", Search.like(query));
             params.put("query", query);
         }
+        Visibility.restrict(sql, params, viewerSub);
         sql.append(" ORDER BY p.updated_at DESC, p.id LIMIT :limit");
         params.put("limit", limit);
         return jdbc.sql(sql.toString())

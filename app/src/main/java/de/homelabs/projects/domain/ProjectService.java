@@ -29,9 +29,11 @@ public class ProjectService {
     private final EntityLookup lookup;
     private final LabelService labels;
     private final ActivityService activities;
+    private final AccessService access;
 
     public ProjectService(ProjectRepository projects, EntityLookup lookup, LabelService labels,
-            ActivityService activities) {
+            ActivityService activities, AccessService access) {
+        this.access = access;
         this.projects = projects;
         this.lookup = lookup;
         this.labels = labels;
@@ -49,6 +51,7 @@ public class ProjectService {
 
     @Transactional
     public Project create(Caller caller, Create command) {
+        access.requireAdmin();
         String shortCode = resolveShortCode(command.name(), command.shortCode());
         RichText.Content content = RichText.canonicalize(command.description(), command.descriptionHtml());
 
@@ -85,7 +88,7 @@ public class ProjectService {
         List<ProjectStatus> effective = (statuses == null || statuses.isEmpty())
                 ? ProjectStatus.defaultVisible()
                 : statuses;
-        List<ProjectSummary> found = projects.find(effective, label, query, limit);
+        List<ProjectSummary> found = projects.find(effective, label, query, access.restrictedTo(), limit);
         Map<UUID, List<Label>> byProject = labels.forEntities(EntityType.project,
                 found.stream().map(ProjectSummary::id).toList());
         return found.stream()
@@ -136,6 +139,7 @@ public class ProjectService {
     @Transactional
     public Project transition(Caller caller, String idOrCode, ProjectStatus target) {
         Project project = lookup.requireProject(idOrCode);
+        access.requireAdmin();
         if (project.status() == ProjectStatus.archived) {
             throw new ConflictException("project " + project.shortCode()
                     + " is archived: no transitions leave the archived state");
@@ -161,12 +165,14 @@ public class ProjectService {
     /** Resolves a project and rejects every write if it is archived. */
     public Project requireWritable(String idOrCode) {
         Project project = lookup.requireProject(idOrCode);
+        access.requireWrite(project.id());
         requireNotArchived(project);
         return project;
     }
 
     /** Guards writes reached through another entity (its parent project is archived). */
     public void requireWritable(UUID projectId) {
+        access.requireWrite(projectId);
         requireNotArchived(projects.findById(projectId)
                 .orElseThrow(() -> new NotFoundException("no project " + projectId)));
     }

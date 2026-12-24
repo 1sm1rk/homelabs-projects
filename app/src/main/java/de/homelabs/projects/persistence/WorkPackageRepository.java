@@ -109,7 +109,7 @@ public class WorkPackageRepository {
      * membership fields of the shared line stay {@code null}.
      */
     public List<ItemSummary> find(String shortCode, List<ItemStatus> statuses, String assigneeSub, String query,
-            boolean includeInactiveProjects, int limit) {
+            boolean includeInactiveProjects, String viewerSub, int limit) {
         StringBuilder sql = new StringBuilder(
                 "SELECT w.id, p.short_code || '-' || w.seq AS reference, w.title, w.status, w.sort_order, "
                         + "w.assignee_sub, w.due_date, w.description_text FROM work_package w "
@@ -136,6 +136,7 @@ public class WorkPackageRepository {
             params.put("like", Search.like(query));
             params.put("query", query);
         }
+        Visibility.restrict(sql, params, viewerSub);
         sql.append(" ORDER BY w.sort_order ASC, w.created_at ASC, w.id ASC LIMIT :limit");
         params.put("limit", limit);
         return jdbc.sql(sql.toString())

@@ -30,9 +30,12 @@ public class AttachmentService {
     private final EntityLookup lookup;
     private final ProjectService projects;
     private final ActivityService activities;
+    private final AccessService access;
 
     public AttachmentService(AttachmentRepository attachments, AttachmentProperties properties,
-            EntityLookup lookup, ProjectService projects, ActivityService activities) {
+            EntityLookup lookup, ProjectService projects, ActivityService activities,
+            AccessService access) {
+        this.access = access;
         this.attachments = attachments;
         this.properties = properties;
         this.lookup = lookup;
@@ -71,7 +74,15 @@ public class AttachmentService {
     }
 
     public Attachment get(UUID id) {
-        return attachments.findById(id).orElseThrow(() -> new NotFoundException("no attachment " + id));
+        Attachment attachment = attachments.findById(id)
+                .orElseThrow(() -> new NotFoundException("no attachment " + id));
+        try {
+            lookup.requireParent(attachment.entityType().value() + ":" + attachment.entityId());
+        } catch (NotFoundException invisible) {
+            // Same answer as an unknown id: neither the file nor its parent is disclosed.
+            throw new NotFoundException("no attachment " + id);
+        }
+        return attachment;
     }
 
     /** Metadata only, newest first. */

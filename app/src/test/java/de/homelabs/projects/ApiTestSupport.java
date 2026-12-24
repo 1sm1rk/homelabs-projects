@@ -59,13 +59,24 @@ abstract class ApiTestSupport {
     record Response(int status, String body) {
     }
 
+    /** A token for an ADMIN — what the tests that are not about access control use. */
     String bearerToken(String sub) {
-        return token(sub, TestSecurityConfig.AUDIENCE, null);
+        return bearerToken(sub, null);
     }
 
     /** A token whose display-name claim differs from the subject. */
     String bearerToken(String sub, String username) {
+        jdbc.sql("INSERT INTO app_user (sub, username, is_admin) VALUES (?, ?, TRUE) "
+                        + "ON CONFLICT (sub) DO UPDATE SET is_admin = TRUE")
+                .param(sub)
+                .param(username == null ? sub : username)
+                .update();
         return token(sub, TestSecurityConfig.AUDIENCE, username);
+    }
+
+    /** A token for an ordinary user: sees only what was granted. */
+    String userToken(String sub) {
+        return token(sub, TestSecurityConfig.AUDIENCE, null);
     }
 
     String token(String sub, String audience, String username) {
@@ -101,6 +112,13 @@ abstract class ApiTestSupport {
         return send(request(path, token, null)
                 .header("Content-Type", "application/json")
                 .method("PATCH", HttpRequest.BodyPublishers.ofString(json))
+                .build());
+    }
+
+    Response put(String path, String json, String token) throws Exception {
+        return send(request(path, token, null)
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(json))
                 .build());
     }
 

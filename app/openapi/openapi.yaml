@@ -358,6 +358,259 @@ paths:
             \ (then the body carries suggestions)."
       tags:
       - Comment
+  /api/groups:
+    get:
+      operationId: administration_groups
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Group"
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+      tags:
+      - Administration
+    post:
+      operationId: administration_createGroup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Group"
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Administration
+  /api/groups/{id}:
+    delete:
+      operationId: administration_deleteGroup
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Administration
+    patch:
+      operationId: administration_renameGroup
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Group"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Administration
+  /api/groups/{id}/members/{sub}:
+    delete:
+      operationId: administration_removeMember
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: sub
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Group"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Administration
+    put:
+      operationId: administration_addMember
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: sub
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Group"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Administration
   /api/labels:
     get:
       operationId: label_list
@@ -378,6 +631,24 @@ paths:
           description: Missing or invalid token.
       tags:
       - Label
+  /api/me:
+    get:
+      operationId: administration_me
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Me"
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+      tags:
+      - Administration
   /api/projects:
     get:
       operationId: project_find
@@ -715,6 +986,152 @@ paths:
             \ (then the body carries suggestions)."
       tags:
       - Project
+  /api/projects/{idOrCode}/grants:
+    get:
+      operationId: administration_grants
+      parameters:
+      - in: path
+        name: idOrCode
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Grant"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+      tags:
+      - Administration
+    put:
+      operationId: administration_grant
+      parameters:
+      - in: path
+        name: idOrCode
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrantRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Grant"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Administration
+  /api/projects/{idOrCode}/grants/{principalType}/{principalId}:
+    delete:
+      operationId: administration_revoke
+      parameters:
+      - in: path
+        name: idOrCode
+        required: true
+        schema:
+          type: string
+      - in: path
+        name: principalType
+        required: true
+        schema:
+          type: string
+      - in: path
+        name: principalId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Grant"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Administration
   /api/projects/{idOrCode}/work-packages:
     post:
       operationId: workPackage_create
@@ -981,6 +1398,76 @@ paths:
             \ (then the body carries suggestions)."
       tags:
       - Task
+  /api/users:
+    get:
+      operationId: administration_users
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+      tags:
+      - Administration
+  /api/users/{sub}:
+    patch:
+      operationId: administration_updateUser
+      parameters:
+      - in: path
+        name: sub
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/User"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Invalid input; the message names the offending field.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Missing or invalid token.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unknown entity (a foreign identifier answers like an absent
+            one).
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: "The project is archived (read-only), or a short code is taken\
+            \ (then the body carries suggestions)."
+      tags:
+      - Administration
   /api/work-packages:
     get:
       operationId: workPackage_find
@@ -1331,6 +1818,52 @@ components:
           $ref: "#/components/schemas/Nav"
         version:
           type: string
+    Grant:
+      properties:
+        level:
+          type: string
+          enum:
+          - read
+          - write
+        name:
+          type: string
+        principal_id:
+          type: string
+        principal_type:
+          type: string
+    GrantRequest:
+      properties:
+        level:
+          type: string
+          minLength: 1
+        principal_id:
+          type: string
+          minLength: 1
+        principal_type:
+          type: string
+          minLength: 1
+      required:
+      - level
+      - principal_id
+      - principal_type
+    Group:
+      properties:
+        id:
+          type: string
+          format: uuid
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+        name:
+          type: string
+    GroupRequest:
+      properties:
+        name:
+          type: string
+          minLength: 1
+      required:
+      - name
     HealthResponse:
       properties:
         service:
@@ -1379,6 +1912,20 @@ components:
           type: string
           format: uuid
         name:
+          type: string
+    Me:
+      properties:
+        admin:
+          type: boolean
+        sub:
+          type: string
+        username:
+          type: string
+    Member:
+      properties:
+        sub:
+          type: string
+        username:
           type: string
     Nav:
       properties:
@@ -1547,6 +2094,12 @@ components:
           minLength: 0
         work_package_id:
           type: string
+    UpdateUserRequest:
+      properties:
+        admin:
+          type: boolean
+      required:
+      - admin
     UpdateWorkPackageRequest:
       properties:
         assignee_sub:
@@ -1576,6 +2129,17 @@ components:
           type: string
           maxLength: 200
           minLength: 0
+    User:
+      properties:
+        admin:
+          type: boolean
+        last_seen_at:
+          type: string
+          format: date-time
+        sub:
+          type: string
+        username:
+          type: string
     WorkPackage:
       properties:
         assignee_name:
