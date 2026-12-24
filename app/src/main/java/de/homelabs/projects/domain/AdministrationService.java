@@ -124,7 +124,7 @@ public class AdministrationService {
             case "user" -> {
                 requireUser(principalId);
                 grants.putUser(target.id(), principalId, level);
-                yield principalId;
+                yield displayName(principalType, principalId);
             }
             case "group" -> {
                 Group group = group(groupId(principalId));
@@ -149,9 +149,16 @@ public class AdministrationService {
         };
         if (removed > 0) {
             activities.record(caller, EntityType.project, target.id(), ActivityService.UPDATED,
-                    "grant " + principalType + " " + principalId + " removed");
+                    "grant " + principalType + " " + displayName(principalType, principalId) + " removed");
         }
         return grants.forProject(target.id());
+    }
+
+    /** The activity log names people and groups, not their ids. */
+    private String displayName(String principalType, String principalId) {
+        return "group".equals(principalType) ? group(groupId(principalId)).name()
+                : principals.users().stream().filter(user -> user.sub().equals(principalId))
+                        .map(User::username).findFirst().orElse(principalId);
     }
 
     private void requireUser(String sub) {

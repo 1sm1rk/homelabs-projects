@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import de.homelabs.projects.domain.AccessLevel;
 import de.homelabs.projects.domain.Grant;
+import de.homelabs.projects.domain.Group;
 
 /** JDBC access to project grants and the admin flag. */
 @Repository
@@ -36,6 +37,20 @@ public class GrantRepository {
                 .param("sub", sub)
                 .query((rs, rowNum) -> AccessLevel.parse(rs.getString("level")))
                 .optional();
+    }
+
+    /** Who can work on a project: everybody with a grant on it, plus the admins. */
+    public List<Group.Member> membersOf(UUID projectId, List<String> configuredAdmins) {
+        return jdbc.sql("SELECT u.sub, u.username FROM app_user u WHERE u.is_admin OR u.sub IN (:admins) "
+                        + "OR EXISTS (SELECT 1 FROM project_grant g WHERE g.project_id = :project "
+                        + "AND (g.user_sub = u.sub OR g.group_id IN "
+                        + "(SELECT m.group_id FROM user_group_member m WHERE m.user_sub = u.sub))) "
+                        + "ORDER BY lower(u.username), u.sub")
+                .param("project", projectId)
+                // An empty IN list is not valid SQL; no subject is the empty string.
+                .param("admins", configuredAdmins.isEmpty() ? List.of("") : configuredAdmins)
+                .query((rs, rowNum) -> new Group.Member(rs.getString("sub"), rs.getString("username")))
+                .list();
     }
 
     /** Groups first, then users, each by name. */

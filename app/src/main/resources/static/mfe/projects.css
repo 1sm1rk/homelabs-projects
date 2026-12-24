@@ -1,0 +1,9 @@
+/* Projects micro frontend: only its own classes; colours, type and sizes come from the
+   shell's tokens and shared components. */
+@layer mfe {
+.projects-root .projects-description { margin-bottom: var(--space-6); }
+.projects-root .projects-spacer { display: inline-block; width: 24px; }
+.projects-root .projects-search { width: 240px; }
+.projects-root .projects-filter { width: auto; min-width: 180px; }
+.projects-root .projects-section { margin-top: var(--space-6); }
+}

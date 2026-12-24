@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The micro frontend the service ships for the homelabs app: its descriptor and its
- * static modules are open (they carry no data), while every API call it makes still
+ * stylesheet are open (they carry no data), while every API call it makes still
  * needs a token.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -56,8 +56,7 @@ class MfeIT {
                 type -> assertThat(type).startsWith("application/json"));
         assertThat(response.body())
                 .contains("\"id\":\"projects\"")
-                .contains("\"element\":\"hl-projects\"")
-                .contains("\"entry\":\"projects.js\"")
+                .contains("\"styles\":[\"projects.css\"]")
                 .contains("\"label\":{\"de\":\"Projekte\",\"en\":\"Projects\"}")
                 .contains("\"icon\":\"folder\"")
                 .contains("\"order\":10")
@@ -66,20 +65,20 @@ class MfeIT {
     }
 
     @Test
-    void servesTheModulesWithoutAToken() throws Exception {
-        for (String path : new String[] { "/mfe/projects.js", "/mfe/lib.js", "/mfe/views/list.js",
-                "/mfe/views/project.js", "/mfe/views/item.js" }) {
-            HttpResponse<String> response = get(path);
-            assertThat(response.statusCode()).as(path).isEqualTo(200);
-            assertThat(response.headers().firstValue("Content-Type")).as(path)
-                    .hasValueSatisfying(type -> assertThat(type).contains("javascript"));
-        }
-        assertThat(get("/mfe/projects.js").body()).contains("customElements.define('hl-projects'");
+    void servesTheStylesheetWithoutATokenAndKeepsItInItsNamespace() throws Exception {
+        HttpResponse<String> response = get("/mfe/projects.css");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("Content-Type"))
+                .hasValueSatisfying(type -> assertThat(type).startsWith("text/css"));
+        assertThat(response.body().lines().filter(line -> line.startsWith(".")))
+                .isNotEmpty().allMatch(line -> line.startsWith(".projects-root "));
     }
 
     @Test
     void keepsTheApiBehindTheToken() throws Exception {
         assertThat(get("/api/projects").statusCode()).isEqualTo(401);
+        assertThat(get("/ui").statusCode()).isEqualTo(401);
         assertThat(get("/mfe/../api/projects").statusCode()).isNotEqualTo(200);
     }
 }

@@ -67,9 +67,9 @@ public class ApiSecurityAutoConfiguration {
     /**
      * Stateless JWT API: no session, no CSRF (no cookies). Everything under
      * {@code /api/**} requires a valid token. Open are the liveness probe (a container
-     * healthcheck needs no credentials) and the micro frontend under {@code /mfe/**}
-     * — its descriptor and static modules carry no data; every call it makes goes
-     * through {@code /api/**} with the caller's token.
+     * healthcheck needs no credentials) and the micro frontend's descriptor and
+     * stylesheets under {@code /mfe/**}, which carry no data. The views under
+     * {@code /ui/**} need the token like the API does.
      */
     @Bean
     @ConditionalOnMissingBean(SecurityFilterChain.class)

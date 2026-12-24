@@ -1,0 +1,49 @@
+<div xmlns:th="http://www.thymeleaf.org" class="projects-root ui-page" data-mfe="projects">
+    <ol class="ui-trail" data-trail th:data-title="#{projects}" hidden><li class="ui-trail__item"><span aria-current="page" th:text="#{projects}"></span></li></ol>
+    <header class="ui-page-header">
+        <div class="ui-page-header__main"><h1 class="ui-page-title" th:text="#{projects}"></h1></div>
+        <div class="ui-page-header__actions" th:if="${admin}">
+            <a class="ui-btn" th:href="${v.url('admin')}" th:text="#{admin.title}"></a>
+            <button class="ui-btn ui-btn--primary" type="button" data-ui-open="projects-new" th:text="#{project.new}"></button>
+        </div>
+    </header>
+
+    <form class="ui-toolbar" th:attr="hx-get=${v.url()}" hx-target="#projects-list" hx-select="#projects-list" hx-swap="outerHTML" hx-push-url="true"
+          hx-trigger="submit, input changed delay:300ms from:#projects-q, change from:#projects-status">
+        <input class="ui-input projects-search" type="search" id="projects-q" name="q" th:value="${q}" th:placeholder="#{search}" th:aria-label="#{search}">
+        <select class="ui-select projects-filter" id="projects-status" name="status" th:aria-label="#{status}">
+            <option value="" th:text="#{status.all}" th:selected="${status == ''}"></option>
+            <option th:each="s : ${statuses}" th:value="${s.value()}" th:text="#{|project.status.${s.value()}|}" th:selected="${status == s.value()}"></option>
+        </select>
+    </form>
+
+    <div id="projects-list" class="ui-card">
+        <div class="ui-empty" th:if="${#lists.isEmpty(projects)}"><p class="ui-empty__title" th:text="#{project.none}"></p><p th:text="#{project.none.text}"></p></div>
+        <table class="ui-table" th:unless="${#lists.isEmpty(projects)}">
+            <thead><tr><th th:text="#{name}"></th><th th:text="#{status}"></th><th th:text="#{labels}"></th><th th:text="#{owner.column}"></th><th class="ui-cell-num" th:text="#{updated}"></th></tr></thead>
+            <tbody>
+                <tr th:each="p : ${projects}">
+                    <td><span class="ui-ref" th:text="${p.reference()}"></span> <a class="ui-cell-title" th:href="${v.url(p.reference())}" th:text="${p.name()}"></a></td>
+                    <td><span th:class="${v.pill(p.status())}" th:text="#{|project.status.${p.status().value()}|}"></span></td>
+                    <td><span class="ui-labels"><span class="ui-label" th:each="label : ${p.labels()}" th:text="${label}"></span></span></td>
+                    <td th:text="${p.ownerName()}"></td>
+                    <td class="ui-cell-num ui-subtle" th:text="${v.time(p.updatedAt())}"></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <dialog class="ui-dialog" id="projects-new" th:if="${admin}">
+        <form th:attr="hx-post=${v.url('projects')}" hx-target="find .projects-error" hx-swap="innerHTML">
+            <div class="ui-panel__header"><h2 class="ui-panel__title" th:text="#{project.new}"></h2></div>
+            <div class="ui-panel__body">
+                <label class="ui-field"><span class="ui-field__label" th:text="#{name}"></span><input class="ui-input" name="name" required maxlength="200"></label>
+                <label class="ui-field"><span class="ui-field__label" th:text="#{project.code}"></span><input class="ui-input" name="shortCode" pattern="[A-Za-z0-9]{2,6}" maxlength="6"><span class="ui-field__hint" th:text="#{project.code.hint}"></span></label>
+                <th:block th:replace="~{projects/parts :: description('')}"></th:block>
+                <label class="ui-field"><span class="ui-field__label" th:text="#{labels}"></span><input class="ui-input" name="labels"><span class="ui-field__hint" th:text="#{labels.hint}"></span></label>
+                <div class="projects-error"></div>
+            </div>
+            <th:block th:replace="~{projects/parts :: footer(#{create})}"></th:block>
+        </form>
+    </dialog>
+</div>

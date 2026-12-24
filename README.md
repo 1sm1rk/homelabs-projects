@@ -140,3 +140,14 @@ adapter together with the parent pom it inherits from. A consumer then bumps its
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE).
+
+## Access and views
+
+Admins may do and see everything; everybody else sees the projects they or one of their
+groups were granted, with `read` or `write`. People are identified by the token subject and
+can be granted once they have called the service. `PROJECTS_ADMIN_SUBS` (comma-separated
+subjects) names the admins that exist by configuration.
+
+The service also renders its own micro frontend for
+[homelabs-app](https://github.com/1sm1rk/homelabs-app): HTML fragments with htmx attributes
+under `/ui/**` (token required), a descriptor and one stylesheet under `/mfe/**`.

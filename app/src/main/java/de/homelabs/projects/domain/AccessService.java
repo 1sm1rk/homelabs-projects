@@ -1,5 +1,6 @@
 package de.homelabs.projects.domain;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -46,6 +47,14 @@ public class AccessService {
 
     public boolean canWrite(UUID projectId) {
         return level(projectId).filter(AccessLevel.write::equals).isPresent();
+    }
+
+    /** The people a work item of this project can be assigned to. */
+    public List<Group.Member> assignable(UUID projectId) {
+        if (!canRead(projectId)) {
+            throw new NotFoundException("no project " + projectId);
+        }
+        return grants.membersOf(projectId, properties.adminSubs());
     }
 
     /** For writes: the caller already resolved the project, so a refusal is a 403. */

@@ -1,0 +1,167 @@
+<div xmlns:th="http://www.thymeleaf.org" class="projects-root ui-page" data-mfe="projects" th:with="code=${project.shortCode()}">
+    <ol class="ui-trail" data-trail th:data-title="${code}" hidden>
+        <li class="ui-trail__item"><a class="ui-trail__link" th:href="${v.url()}" th:text="#{projects}"></a></li>
+        <li class="ui-trail__item"><span aria-current="page" th:text="${code}"></span></li>
+    </ol>
+    <header class="ui-page-header">
+        <div class="ui-page-header__main">
+            <div class="ui-page-meta">
+                <span class="ui-ref" th:text="${code}"></span>
+                <span th:class="${v.pill(project.status())}" th:text="#{|project.status.${project.status().value()}|}"></span>
+                <span class="ui-labels"><span class="ui-label" th:each="label : ${project.labels()}" th:text="${label.name()}"></span></span>
+            </div>
+            <h1 class="ui-page-title" th:text="${project.name()}"></h1>
+            <div class="ui-page-meta"><span th:text="|#{owner} ${project.ownerName()}|"></span><span class="ui-subtle" th:text="|#{updated} ${v.time(project.updatedAt())}|"></span></div>
+        </div>
+        <div class="ui-page-header__actions">
+            <button class="ui-btn" type="button" th:if="${write}" data-ui-open="projects-edit" th:text="#{edit}"></button>
+            <th:block th:if="${admin}">
+                <form th:if="${project.status().value() == 'active'}" th:attr="hx-post=${v.url(code, 'transition')}" hx-target="#projects-transition-error" hx-swap="innerHTML">
+                    <input type="hidden" name="target" value="deactivated"><button class="ui-btn ui-btn--ghost" type="submit" th:text="#{project.deactivate}"></button></form>
+                <form th:if="${project.status().value() == 'deactivated'}" th:attr="hx-post=${v.url(code, 'transition')}" hx-target="#projects-transition-error" hx-swap="innerHTML">
+                    <input type="hidden" name="target" value="active"><button class="ui-btn" type="submit" th:text="#{project.activate}"></button></form>
+                <button class="ui-btn ui-btn--ghost" type="button" th:if="${project.status().value() != 'archived'}" data-ui-open="projects-archive" th:text="#{project.archive}"></button>
+            </th:block>
+        </div>
+    </header>
+    <div id="projects-transition-error"></div>
+    <div class="ui-prose projects-description" th:if="${project.descriptionHtml() != ''}" th:utext="${v.html(project.descriptionHtml())}"></div>
+
+    <nav class="ui-tabs">
+        <a class="ui-tab" th:href="${v.url(code)}" th:attr="aria-current=${tab == 'plan'} ? 'page'" th:text="#{tab.plan}"></a>
+        <a class="ui-tab" th:href="${v.url(code, 'comments')}" th:attr="aria-current=${tab == 'comments'} ? 'page'" th:text="#{tab.comments}"></a>
+        <a class="ui-tab" th:href="${v.url(code, 'activity')}" th:attr="aria-current=${tab == 'activity'} ? 'page'" th:text="#{tab.activity}"></a>
+        <a class="ui-tab" th:href="${v.url(code, 'attachments')}" th:attr="aria-current=${tab == 'attachments'} ? 'page'" th:text="#{tab.attachments}"></a>
+        <a class="ui-tab" th:if="${admin}" th:href="${v.url(code, 'access')}" th:attr="aria-current=${tab == 'access'} ? 'page'" th:text="#{tab.access}"></a>
+    </nav>
+
+    <th:block th:if="${tab == 'plan'}">
+        <div class="ui-toolbar" th:if="${write}">
+            <button class="ui-btn" type="button" data-ui-open="projects-new-wp" th:text="#{wp.new}"></button>
+            <button class="ui-btn" type="button" data-ui-open="projects-new-task" th:text="#{task.new}"></button>
+        </div>
+        <div class="ui-card">
+            <div class="ui-empty" th:if="${#lists.isEmpty(rows)}"><p class="ui-empty__title" th:text="#{plan.none}"></p></div>
+            <table class="ui-table" th:unless="${#lists.isEmpty(rows)}">
+                <thead><tr><th th:text="#{title}"></th><th th:text="#{status}"></th><th th:text="#{assignee}"></th><th class="ui-cell-num" th:text="#{due}"></th></tr></thead>
+                <tbody>
+                    <tr th:each="row : ${rows}" th:classappend="${row.kind() == 'package' ? 'ui-tree-parent' : row.kind() == 'child' ? 'ui-tree-child' : ''}" th:attr="data-ui-parent=${row.group()}">
+                        <td>
+                            <button class="ui-tree-toggle" type="button" th:if="${row.foldable()}" th:attr="data-ui-fold=${row.item().reference()}" aria-expanded="true" th:aria-label="#{toggle}"><svg class="ui-icon" aria-hidden="true"><use href="/shell/icons.svg#chevron-right"></use></svg></button>
+                            <span class="projects-spacer" th:if="${row.kind() == 'package' and !row.foldable()}"></span>
+                            <span class="ui-ref" th:text="${row.item().reference()}"></span>
+                            <a th:href="${v.url(code, row.item().reference())}" th:text="${row.item().title()}"></a>
+                        </td>
+                        <td><span th:class="${v.pill(row.item().status())}" th:text="#{|item.status.${row.item().status().value()}|}"></span></td>
+                        <td th:text="${row.item().assigneeName() ?: '—'}"></td>
+                        <td class="ui-cell-num ui-subtle" th:text="${v.date(row.item().dueDate())}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <dialog class="ui-dialog" th:each="kind : ${ {'wp', 'task'} }" th:if="${write}" th:id="|projects-new-${kind}|">
+            <form th:attr="hx-post=${v.url(code, kind == 'wp' ? 'work-packages' : 'tasks')}" hx-target="find .projects-error" hx-swap="innerHTML">
+                <div class="ui-panel__header"><h2 class="ui-panel__title" th:text="#{|${kind}.new|}"></h2></div>
+                <div class="ui-panel__body">
+                    <label class="ui-field"><span class="ui-field__label" th:text="#{title}"></span><input class="ui-input" name="title" required maxlength="200"></label>
+                    <label class="ui-field" th:if="${kind == 'task'}"><span class="ui-field__label" th:text="#{wp}"></span>
+                        <select class="ui-select" name="workPackage"><option value="">—</option>
+                            <option th:each="p : ${packages}" th:value="${p.reference()}" th:text="|${p.reference()} ${p.title()}|"></option></select></label>
+                    <th:block th:replace="~{projects/parts :: assignee(null)}"></th:block>
+                    <label class="ui-field"><span class="ui-field__label" th:text="#{due}"></span><input class="ui-input" type="date" name="dueDate"></label>
+                    <th:block th:replace="~{projects/parts :: description('')}"></th:block>
+                    <div class="projects-error"></div>
+                </div>
+                <th:block th:replace="~{projects/parts :: footer(#{create})}"></th:block>
+            </form>
+        </dialog>
+    </th:block>
+
+    <th:block th:if="${tab == 'comments'}">
+        <th:block th:replace="~{projects/parts :: feed(${comments}, #{comment.none})}"></th:block>
+        <div class="projects-section" th:if="${write}"><th:block th:replace="~{projects/parts :: commentForm(${v.url(code, 'comments')})}"></th:block></div>
+    </th:block>
+
+    <ul class="ui-feed" th:if="${tab == 'activity'}">
+        <li class="ui-empty" th:if="${#lists.isEmpty(activities)}" th:text="#{activity.none}"></li>
+        <li class="ui-feed__item" th:each="a : ${activities}">
+            <span class="ui-avatar" th:text="${v.initials(a.actorName())}"></span>
+            <div>
+                <div class="ui-feed__meta"><span class="ui-feed__author" th:text="${a.actorName()}"></span><span class="ui-feed__time" th:text="${v.time(a.createdAt())}"></span></div>
+                <p class="ui-feed__text" th:text="|#{|event.${a.eventType()}|}${a.detail() == null or a.eventType() == 'commented' ? '' : ': ' + a.detail()}${a.source() == null ? '' : ' (' + a.source() + ')'}|"></p>
+            </div>
+        </li>
+    </ul>
+
+    <div class="ui-card" th:if="${tab == 'attachments'}">
+        <div class="ui-empty" th:if="${#lists.isEmpty(attachments)}" th:text="#{attachment.none}"></div>
+        <table class="ui-table" th:unless="${#lists.isEmpty(attachments)}">
+            <thead><tr><th th:text="#{file}"></th><th th:text="#{type}"></th><th th:text="#{uploadedBy}"></th><th class="ui-cell-num" th:text="#{created}"></th></tr></thead>
+            <tbody>
+                <tr th:each="a : ${attachments}">
+                    <td><a th:href="|/api${v.base()}/attachments/${a.id()}/content|" hx-boost="false" target="_blank" rel="noopener" th:text="${a.filename()}"></a></td>
+                    <td class="ui-subtle ui-mono" th:text="${a.mimeType()}"></td>
+                    <td th:text="${a.uploadedByName()}"></td>
+                    <td class="ui-cell-num ui-subtle" th:text="${v.time(a.createdAt())}"></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <th:block th:if="${tab == 'access'}">
+        <div class="ui-card">
+            <div class="ui-empty" th:if="${#lists.isEmpty(grants)}" th:text="#{access.none}"></div>
+            <table class="ui-table" th:unless="${#lists.isEmpty(grants)}">
+                <thead><tr><th th:text="#{access.who}"></th><th th:text="#{type}"></th><th th:text="#{access.level}"></th><th class="ui-cell-shrink"></th></tr></thead>
+                <tbody>
+                    <tr th:each="g : ${grants}">
+                        <td th:text="${g.name()}"></td>
+                        <td th:text="#{|principal.${g.principalType()}|}"></td>
+                        <td><span class="ui-pill" th:text="#{|level.${g.level().name()}|}"></span></td>
+                        <td class="ui-cell-shrink">
+                            <form th:attr="hx-post=${v.url(code, 'access', 'revoke')}" hx-target="#projects-access-error" hx-swap="innerHTML">
+                                <input type="hidden" name="principalType" th:value="${g.principalType()}"><input type="hidden" name="principalId" th:value="${g.principalId()}">
+                                <button class="ui-btn ui-btn--sm ui-btn--ghost" type="submit" th:text="#{remove}"></button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <form class="ui-toolbar projects-section" th:attr="hx-post=${v.url(code, 'access')}" hx-target="#projects-access-error" hx-swap="innerHTML">
+            <select class="ui-select projects-filter" name="principal" required th:aria-label="#{access.who}">
+                <option value="" th:text="#{access.choose}"></option>
+                <optgroup th:label="#{groups}"><option th:each="g : ${groups}" th:value="|group:${g.id()}|" th:text="${g.name()}"></option></optgroup>
+                <optgroup th:label="#{users}"><option th:each="u : ${users}" th:value="|user:${u.sub()}|" th:text="${u.username()}"></option></optgroup>
+            </select>
+            <select class="ui-select projects-filter" name="level" th:aria-label="#{access.level}">
+                <option value="read" th:text="#{level.read}"></option><option value="write" th:text="#{level.write}"></option>
+            </select>
+            <button class="ui-btn ui-btn--primary" type="submit" th:text="#{access.add}"></button>
+        </form>
+        <p class="ui-subtle" th:text="#{access.hint}"></p>
+        <div id="projects-access-error"></div>
+    </th:block>
+
+    <dialog class="ui-dialog" id="projects-edit" th:if="${write}">
+        <form th:attr="hx-post=${v.url(code, 'edit')}" hx-target="find .projects-error" hx-swap="innerHTML">
+            <div class="ui-panel__header"><h2 class="ui-panel__title" th:text="#{edit}"></h2></div>
+            <div class="ui-panel__body">
+                <label class="ui-field"><span class="ui-field__label" th:text="#{name}"></span><input class="ui-input" name="name" required maxlength="200" th:value="${project.name()}"></label>
+                <th:block th:replace="~{projects/parts :: description(${v.editable(project.descriptionHtml())})}"></th:block>
+                <label class="ui-field"><span class="ui-field__label" th:text="#{labels}"></span><input class="ui-input" name="labels" th:value="${#strings.listJoin(project.labels().![name()], ', ')}"></label>
+                <div class="projects-error"></div>
+            </div>
+            <th:block th:replace="~{projects/parts :: footer(#{save})}"></th:block>
+        </form>
+    </dialog>
+
+    <dialog class="ui-dialog" id="projects-archive" th:if="${admin and project.status().value() != 'archived'}">
+        <form th:attr="hx-post=${v.url(code, 'transition')}" hx-target="find .projects-error" hx-swap="innerHTML">
+            <div class="ui-panel__header"><h2 class="ui-panel__title" th:text="#{project.archive}"></h2></div>
+            <div class="ui-panel__body"><p th:text="#{project.archive.confirm}"></p><input type="hidden" name="target" value="archived"><div class="projects-error"></div></div>
+            <th:block th:replace="~{projects/parts :: footer(#{project.archive})}"></th:block>
+        </form>
+    </dialog>
+</div>
