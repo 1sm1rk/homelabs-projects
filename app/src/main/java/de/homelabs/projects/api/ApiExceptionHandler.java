@@ -18,6 +18,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import de.homelabs.projects.domain.ConflictException;
+import de.homelabs.projects.domain.ForbiddenException;
 import de.homelabs.projects.domain.NotFoundException;
 import de.homelabs.projects.domain.PayloadTooLargeException;
 import de.homelabs.projects.domain.ShortCodeConflictException;
@@ -28,6 +29,7 @@ import de.homelabs.projects.domain.ShortCodeConflictException;
  * <ul>
  *   <li>400 — validation and field problems; the message names the offending field</li>
  *   <li>401 — no or invalid token (handled by the resource server)</li>
+ *   <li>403 — visible, but the caller lacks the write level or the admin flag</li>
  *   <li>404 — unknown entity; a foreign identifier answers exactly like an absent one</li>
  *   <li>409 — archived project (read-only) or short-code collision; the collision body
  *       carries {@code suggestions} so an agent retries instead of guessing</li>
@@ -49,6 +51,11 @@ class ApiExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
     ResponseEntity<ErrorResponse> handleNotFound(NotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse(exception.getMessage()));
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    ResponseEntity<ErrorResponse> handleForbidden(ForbiddenException exception) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorResponse(exception.getMessage()));
     }
 
     @ExceptionHandler(ShortCodeConflictException.class)

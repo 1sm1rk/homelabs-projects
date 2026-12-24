@@ -1,0 +1,8 @@
+<div xmlns:th="http://www.thymeleaf.org" class="projects-root" data-mfe="projects">
+    <section class="ui-state" role="status">
+        <div class="ui-state__box">
+            <h1 class="ui-state__title" th:text="#{|error.${kind}|}"></h1>
+            <p class="ui-state__detail" th:text="${message}"></p>
+        </div>
+    </section>
+</div>

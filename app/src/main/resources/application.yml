@@ -1,6 +1,11 @@
 spring:
   application:
     name: homelabs-projects
+  # The views speak what the app asks for (Accept-Language), German otherwise.
+  web:
+    locale: de
+  messages:
+    fallback-to-system-locale: false
   datasource:
     url: jdbc:postgresql://localhost:5432/projects
     username: projects
@@ -28,6 +33,8 @@ springdoc:
   writer-with-order-by-keys: true
   swagger-ui:
     enabled: false
+  # The document describes the REST API, not the HTML views.
+  paths-to-exclude: /ui/**
 
 projects:
   api:
@@ -41,6 +48,10 @@ projects:
     # audience. PROJECTS_RESOURCE maps the single Stage-1 audience (the MCP
     # gateway's resource URI); env values comma-split into the list.
     audiences: ${PROJECTS_RESOURCE:http://localhost:8090/mcp}
+  access:
+    # Subjects that are admins regardless of the database flag (comma-separated):
+    # how the first admin of an instance comes to be.
+    admin-subs: ${PROJECTS_ADMIN_SUBS:}
   attachments:
     # Bytes live on a filesystem volume; the DB stores metadata and a RELATIVE
     # storage key only. Loose coupling: the root is deployment data, configurable.

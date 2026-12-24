@@ -33,7 +33,11 @@ public class EntityLookup {
     private final WorkPackageRepository workPackages;
     private final TaskRepository tasks;
 
-    public EntityLookup(ProjectRepository projects, WorkPackageRepository workPackages, TaskRepository tasks) {
+    private final AccessService access;
+
+    public EntityLookup(ProjectRepository projects, WorkPackageRepository workPackages, TaskRepository tasks,
+            AccessService access) {
+        this.access = access;
         this.projects = projects;
         this.workPackages = workPackages;
         this.tasks = tasks;
@@ -44,13 +48,13 @@ public class EntityLookup {
         String value = idOrCode == null ? "" : idOrCode.trim();
         Optional<UUID> id = Values.parseUuid(value);
         if (id.isPresent()) {
-            return projects.findById(id.get())
+            return projects.findById(id.get()).filter(this::visible)
                     .orElseThrow(() -> new NotFoundException("no project " + value));
         }
         if (value.isEmpty()) {
             throw new IllegalArgumentException("project is required (an id or a short code)");
         }
-        return projects.findByShortCode(value)
+        return projects.findByShortCode(value).filter(this::visible)
                 .orElseThrow(() -> new NotFoundException("no project " + value));
     }
 
@@ -59,12 +63,12 @@ public class EntityLookup {
         String value = idOrRef == null ? "" : idOrRef.trim();
         Optional<UUID> id = Values.parseUuid(value);
         if (id.isPresent()) {
-            return workPackages.findById(id.get())
+            return workPackages.findById(id.get()).filter(this::visible)
                     .orElseThrow(() -> new NotFoundException("no work package " + value));
         }
         Reference reference = Reference.parse(value)
                 .orElseThrow(() -> new NotFoundException("no work package " + value));
-        return workPackages.findByReference(reference.code(), reference.seq())
+        return workPackages.findByReference(reference.code(), reference.seq()).filter(this::visible)
                 .orElseThrow(() -> new NotFoundException("no work package " + value));
     }
 
@@ -73,12 +77,12 @@ public class EntityLookup {
         String value = idOrRef == null ? "" : idOrRef.trim();
         Optional<UUID> id = Values.parseUuid(value);
         if (id.isPresent()) {
-            return tasks.findById(id.get())
+            return tasks.findById(id.get()).filter(this::visible)
                     .orElseThrow(() -> new NotFoundException("no task " + value));
         }
         Reference reference = Reference.parse(value)
                 .orElseThrow(() -> new NotFoundException("no task " + value));
-        return tasks.findByReference(reference.code(), reference.seq())
+        return tasks.findByReference(reference.code(), reference.seq()).filter(this::visible)
                 .orElseThrow(() -> new NotFoundException("no task " + value));
     }
 
@@ -121,13 +125,13 @@ public class EntityLookup {
 
         Optional<Reference> reference = Reference.parse(value);
         if (reference.isPresent()) {
-            Optional<Task> task = tasks.findByReference(reference.get().code(), reference.get().seq());
+            Optional<Task> task = tasks.findByReference(reference.get().code(), reference.get().seq()).filter(this::visible);
             if (task.isPresent()) {
                 return new ResolvedParent(EntityType.task, task.get().id(), task.get().projectId(),
                         "task " + task.get().reference());
             }
             Optional<WorkPackage> workPackage = workPackages.findByReference(reference.get().code(),
-                    reference.get().seq());
+                    reference.get().seq()).filter(this::visible);
             if (workPackage.isPresent()) {
                 return new ResolvedParent(EntityType.work_package, workPackage.get().id(),
                         workPackage.get().projectId(), "work package " + workPackage.get().reference());
@@ -137,17 +141,17 @@ public class EntityLookup {
 
         Optional<UUID> id = Values.parseUuid(value);
         if (id.isPresent()) {
-            Optional<Project> project = projects.findById(id.get());
+            Optional<Project> project = projects.findById(id.get()).filter(this::visible);
             if (project.isPresent()) {
                 return new ResolvedParent(EntityType.project, project.get().id(), project.get().id(),
                         "project " + project.get().shortCode());
             }
-            Optional<WorkPackage> workPackage = workPackages.findById(id.get());
+            Optional<WorkPackage> workPackage = workPackages.findById(id.get()).filter(this::visible);
             if (workPackage.isPresent()) {
                 return new ResolvedParent(EntityType.work_package, workPackage.get().id(),
                         workPackage.get().projectId(), "work package " + workPackage.get().reference());
             }
-            Optional<Task> task = tasks.findById(id.get());
+            Optional<Task> task = tasks.findById(id.get()).filter(this::visible);
             if (task.isPresent()) {
                 return new ResolvedParent(EntityType.task, task.get().id(), task.get().projectId(),
                         "task " + task.get().reference());
@@ -158,5 +162,17 @@ public class EntityLookup {
         Project project = requireProject(value);
         return new ResolvedParent(EntityType.project, project.id(), project.id(),
                 "project " + project.shortCode());
+    }
+
+    private boolean visible(Project project) {
+        return access.canRead(project.id());
+    }
+
+    private boolean visible(WorkPackage item) {
+        return access.canRead(item.projectId());
+    }
+
+    private boolean visible(Task item) {
+        return access.canRead(item.projectId());
     }
 }

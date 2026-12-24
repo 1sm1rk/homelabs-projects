@@ -1,0 +1,69 @@
+<th:block xmlns:th="http://www.thymeleaf.org">
+
+<!--/* The fields of a work package or task; `item` is null for a new one. */-->
+<th:block th:fragment="assignee(selected)">
+    <label class="ui-field"><span class="ui-field__label" th:text="#{assignee}"></span>
+        <select class="ui-select" name="assignee">
+            <option value="">—</option>
+            <option th:each="person : ${people}" th:value="${person.sub()}" th:text="${person.username()}" th:selected="${person.sub() == selected}"></option>
+            <!--/* A current assignee without a grant stays selectable, so saving does not clear it. */-->
+            <option th:if="${selected != null and !#lists.contains(people.![sub()], selected)}" th:value="${selected}" th:text="${item.assigneeName()}" selected></option>
+        </select>
+    </label>
+</th:block>
+
+<th:block th:fragment="description(value)">
+    <label class="ui-field ui-field--wide"><span class="ui-field__label" th:text="#{description}"></span>
+        <textarea class="ui-textarea" name="description" rows="8" th:text="${value}"></textarea>
+    </label>
+</th:block>
+
+<!--/* Footer of every dialog: the place for a refusal, then the buttons. */-->
+<th:block th:fragment="footer(label)">
+    <div class="ui-panel__footer">
+        <button class="ui-btn" type="button" data-ui-close th:text="#{cancel}"></button>
+        <button class="ui-btn ui-btn--primary" type="submit" th:text="${label}"></button>
+    </div>
+</th:block>
+
+<!--/* Everything an edit can change. All fields travel, so none is cleared by omission. */-->
+<th:block th:fragment="itemFields">
+    <label class="ui-field"><span class="ui-field__label" th:text="#{title}"></span><input class="ui-input" name="title" required maxlength="200" th:value="${item.title()}"></label>
+    <div class="ui-field"><span class="ui-field__label" th:text="#{status}"></span>
+        <div class="ui-segment" role="radiogroup">
+            <label class="ui-segment__item" th:each="s : ${itemStatuses}"><input class="ui-segment__radio" type="radio" name="status" th:value="${s.value()}" th:checked="${s == item.status()}"><span th:text="#{|item.status.${s.value()}|}"></span></label>
+        </div>
+    </div>
+    <th:block th:replace="~{projects/parts :: assignee(${item.assigneeSub()})}"></th:block>
+    <label class="ui-field"><span class="ui-field__label" th:text="#{due}"></span><input class="ui-input" type="date" name="dueDate" th:value="${item.dueDate()}"></label>
+    <label class="ui-field" th:if="${item.task}"><span class="ui-field__label" th:text="#{wp}"></span>
+        <select class="ui-select" name="workPackage"><option value="">—</option>
+            <option th:each="p : ${packages}" th:value="${p.reference()}" th:text="|${p.reference()} ${p.title()}|" th:selected="${p.reference() == item.workPackageReference()}"></option></select></label>
+    <label class="ui-field"><span class="ui-field__label" th:text="#{position}"></span><input class="ui-input" type="number" min="1" name="sortOrder" th:value="${item.sortOrder()}"></label>
+    <th:block th:replace="~{projects/parts :: description(${v.editable(item.descriptionHtml())})}"></th:block>
+    <label class="ui-field"><span class="ui-field__label" th:text="#{labels}"></span><input class="ui-input" name="labels" th:value="${item.labelText()}"></label>
+</th:block>
+
+<span th:fragment="avatar(name)" class="ui-avatar" th:classappend="${v.tone(name)}" th:title="${name}" th:text="${v.initials(name)}"></span>
+
+<div th:fragment="progress(value)" class="ui-progress"><progress class="ui-meter" max="100" th:value="${value}"></progress><span class="ui-progress__value" th:text="|${value}%|"></span></div>
+
+<ul th:fragment="feed(entries, emptyText)" class="ui-feed">
+    <li class="ui-empty" th:if="${#lists.isEmpty(entries)}" th:text="${emptyText}"></li>
+    <li class="ui-feed__item" th:each="entry : ${entries}">
+        <th:block th:replace="~{projects/parts :: avatar(${entry.authorName()})}"></th:block>
+        <div>
+            <div class="ui-feed__meta"><span class="ui-feed__author" th:text="${entry.authorName()}"></span><span class="ui-feed__time" th:text="${v.time(entry.createdAt())}"></span></div>
+            <p class="ui-feed__text" th:text="${entry.content()}"></p>
+        </div>
+    </li>
+</ul>
+
+<form th:fragment="commentForm(action)" class="ui-stack" th:attr="hx-post=${action}" hx-target="find .projects-error" hx-swap="innerHTML">
+    <label class="ui-field"><span class="ui-field__label" th:text="#{comment.new}"></span>
+        <textarea class="ui-textarea" name="text" required maxlength="4000"></textarea></label>
+    <div class="projects-error"></div>
+    <div class="ui-form-actions"><button class="ui-btn ui-btn--primary" type="submit" th:text="#{comment.send}"></button></div>
+</form>
+
+</th:block>

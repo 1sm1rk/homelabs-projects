@@ -1,0 +1,63 @@
+<div xmlns:th="http://www.thymeleaf.org" class="projects-root ui-page" data-mfe="projects">
+    <ol class="ui-trail" data-trail th:data-title="#{admin.title}" hidden>
+        <li class="ui-trail__item"><a class="ui-trail__link" th:href="${v.url()}" th:text="#{projects}"></a></li>
+        <li class="ui-trail__item"><span aria-current="page" th:text="#{admin.title}"></span></li>
+    </ol>
+    <header class="ui-page-header"><div class="ui-page-header__main"><h1 class="ui-page-title" th:text="#{admin.title}"></h1></div></header>
+    <div id="projects-admin-error"></div>
+
+    <section>
+        <h2 class="ui-section-title" th:text="#{users}"></h2>
+        <div class="ui-card"><table class="ui-table">
+            <thead><tr><th th:text="#{name}"></th><th th:text="#{admin.lastSeen}"></th><th>Admin</th><th class="ui-cell-shrink"></th></tr></thead>
+            <tbody><tr th:each="u : ${users}">
+                <td th:text="${u.username()}"></td>
+                <td class="ui-subtle" th:text="${v.time(u.lastSeenAt())}"></td>
+                <td><span class="ui-pill ui-pill--info" th:if="${u.admin()}">Admin</span></td>
+                <td class="ui-cell-shrink">
+                    <form th:attr="hx-post=${v.url('admin', 'users')}" hx-target="#projects-admin-error" hx-swap="innerHTML">
+                        <input type="hidden" name="sub" th:value="${u.sub()}"><input type="hidden" name="admin" th:value="${!u.admin()}">
+                        <button class="ui-btn ui-btn--sm" type="submit" th:text="${u.admin()} ? #{admin.revoke} : #{admin.grant}"></button>
+                    </form>
+                </td>
+            </tr></tbody>
+        </table></div>
+        <p class="ui-subtle" th:text="#{access.hint}"></p>
+    </section>
+
+    <section class="projects-section">
+        <h2 class="ui-section-title" th:text="#{groups}"></h2>
+        <div class="ui-stack">
+            <div class="ui-card" th:each="group : ${groups}">
+                <div class="ui-card__header">
+                    <h3 class="ui-card__title" th:text="${group.name()}"></h3>
+                    <button class="ui-btn ui-btn--sm ui-btn--ghost" type="button" th:data-ui-open="|projects-delete-${group.id()}|" th:text="#{group.delete}"></button>
+                </div>
+                <div class="ui-card__body ui-stack">
+                    <form class="ui-inline-form" th:each="member : ${group.members()}" th:attr="hx-post=${v.url('admin', 'groups', group.id().toString(), 'members', 'remove')}" hx-target="#projects-admin-error" hx-swap="innerHTML">
+                        <input type="hidden" name="sub" th:value="${member.sub()}"><span th:text="${member.username()}"></span>
+                        <button class="ui-btn ui-btn--sm ui-btn--ghost" type="submit" th:text="#{remove}"></button>
+                    </form>
+                    <form class="ui-toolbar" th:attr="hx-post=${v.url('admin', 'groups', group.id().toString(), 'members')}" hx-target="#projects-admin-error" hx-swap="innerHTML">
+                        <select class="ui-select projects-filter" name="sub" required th:aria-label="#{group.member}">
+                            <option value="" th:text="#{group.member}"></option>
+                            <option th:each="u : ${users}" th:value="${u.sub()}" th:text="${u.username()}"></option>
+                        </select>
+                        <button class="ui-btn ui-btn--sm" type="submit" th:text="#{add}"></button>
+                    </form>
+                </div>
+                <dialog class="ui-dialog" th:id="|projects-delete-${group.id()}|">
+                    <form th:attr="hx-post=${v.url('admin', 'groups', group.id().toString(), 'delete')}" hx-target="find .projects-error" hx-swap="innerHTML">
+                        <div class="ui-panel__header"><h2 class="ui-panel__title" th:text="#{group.delete}"></h2></div>
+                        <div class="ui-panel__body"><p th:text="#{group.delete.confirm(${group.name()})}"></p><div class="projects-error"></div></div>
+                        <th:block th:replace="~{projects/parts :: footer(#{group.delete})}"></th:block>
+                    </form>
+                </dialog>
+            </div>
+            <form class="ui-toolbar" th:attr="hx-post=${v.url('admin', 'groups')}" hx-target="#projects-admin-error" hx-swap="innerHTML">
+                <input class="ui-input projects-search" name="name" required maxlength="100" th:placeholder="#{group.name}" th:aria-label="#{group.name}">
+                <button class="ui-btn ui-btn--primary" type="submit" th:text="#{group.new}"></button>
+            </form>
+        </div>
+    </section>
+</div>

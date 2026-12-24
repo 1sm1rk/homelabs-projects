@@ -1,0 +1,62 @@
+<div xmlns:th="http://www.thymeleaf.org" class="projects-root ui-page" data-mfe="projects" th:with="code=${project.shortCode()}, ref=${item.reference()}">
+    <ol class="ui-trail" data-trail th:data-title="${ref}" hidden>
+        <li class="ui-trail__item"><a class="ui-trail__link" th:href="${v.url()}" th:text="#{projects}"></a></li>
+        <li class="ui-trail__item"><a class="ui-trail__link" th:href="${v.url(code)}" th:text="${code}"></a></li>
+        <li class="ui-trail__item"><span aria-current="page" th:text="${ref}"></span></li>
+    </ol>
+    <header class="ui-card ui-card__body ui-hero ui-page-header">
+        <div class="ui-page-header__main">
+            <div class="ui-page-meta">
+                <span class="ui-ref" th:text="${ref}"></span>
+                <span class="ui-subtle" th:text="#{|type.${item.type()}|}"></span>
+                <span th:class="${v.pill(item.status())}" th:text="#{|item.status.${item.status().value()}|}"></span>
+                <span class="ui-labels"><span class="ui-label" th:each="label : ${item.labels()}" th:text="${label.name()}"></span></span>
+            </div>
+            <h1 class="ui-page-title" th:text="${item.title()}"></h1>
+        </div>
+        <div class="ui-page-header__actions" th:if="${write}">
+            <form class="ui-inline-form" th:attr="hx-post=${v.url(code, ref, 'status')}" hx-trigger="change" hx-target="#projects-status-error" hx-swap="innerHTML">
+                <select class="ui-select" name="status" th:aria-label="#{status}">
+                    <option th:each="s : ${itemStatuses}" th:value="${s.value()}" th:text="#{|item.status.${s.value()}|}" th:selected="${s == item.status()}"></option>
+                </select>
+            </form>
+            <button class="ui-btn" type="button" data-ui-open="projects-edit" th:text="#{edit}"></button>
+        </div>
+    </header>
+    <div id="projects-status-error"></div>
+    <div class="ui-split">
+        <div class="ui-stack">
+            <section>
+                <h2 class="ui-section-title" th:text="#{description}"></h2>
+                <div class="ui-prose" th:if="${item.descriptionHtml() != ''}" th:utext="${v.html(item.descriptionHtml())}"></div>
+                <p class="ui-subtle" th:if="${item.descriptionHtml() == ''}" th:text="#{description.none}"></p>
+            </section>
+            <section>
+                <h2 class="ui-section-title" th:text="#{tab.comments}"></h2>
+                <th:block th:replace="~{projects/parts :: feed(${comments}, #{comment.none})}"></th:block>
+            </section>
+            <th:block th:if="${write}"><th:block th:replace="~{projects/parts :: commentForm(${v.url(code, ref, 'comments')})}"></th:block></th:block>
+        </div>
+        <div class="ui-card"><div class="ui-card__body">
+            <dl class="ui-record">
+                <dt th:text="#{assignee}"></dt><dd th:text="${item.assigneeName() ?: '—'}"></dd>
+                <dt th:text="#{due}"></dt><dd th:text="${v.date(item.dueDate())}"></dd>
+                <th:block th:if="${item.task}"><dt th:text="#{wp}"></dt>
+                    <dd><a th:if="${item.workPackageReference() != null}" th:href="${v.url(code, item.workPackageReference())}" th:text="${item.workPackageReference()}"></a><span th:if="${item.workPackageReference() == null}">—</span></dd></th:block>
+                <dt th:text="#{created}"></dt><dd th:text="${v.time(item.createdAt())}"></dd>
+                <dt th:text="#{updated}"></dt><dd th:text="${v.time(item.updatedAt())}"></dd>
+            </dl>
+        </div></div>
+    </div>
+
+    <dialog class="ui-dialog" id="projects-edit" th:if="${write}">
+        <form th:attr="hx-post=${v.url(code, ref, 'edit')}" hx-target="find .projects-error" hx-swap="innerHTML">
+            <div class="ui-panel__header"><h2 class="ui-panel__title" th:text="#{edit}"></h2></div>
+            <div class="ui-panel__body">
+                <th:block th:replace="~{projects/parts :: itemFields}"></th:block>
+                <div class="projects-error"></div>
+            </div>
+            <th:block th:replace="~{projects/parts :: footer(#{save})}"></th:block>
+        </form>
+    </dialog>
+</div>

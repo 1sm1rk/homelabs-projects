@@ -1,0 +1,73 @@
+<div xmlns:th="http://www.thymeleaf.org" class="projects-root ui-page" data-mfe="projects">
+    <ol class="ui-trail" data-trail th:data-title="#{projects}" hidden><li class="ui-trail__item"><span aria-current="page" th:text="#{projects}"></span></li></ol>
+    <header class="ui-page-header">
+        <div class="ui-page-header__main"><h1 class="ui-page-title" th:text="#{projects}"></h1><p class="ui-muted" th:text="#{projects.sub}"></p></div>
+        <div class="ui-page-header__actions" th:if="${admin}">
+            <a class="ui-btn" th:href="${v.url('admin')}" th:text="#{admin.title}"></a>
+            <button class="ui-btn ui-btn--primary" type="button" data-ui-open="projects-new"><svg class="ui-icon" aria-hidden="true"><use href="/shell/icons.svg#plus"></use></svg><span th:text="#{project.new}"></span></button>
+        </div>
+    </header>
+
+    <div class="ui-grid projects-stats">
+        <div class="ui-card ui-card__body ui-stat"><span class="ui-muted" th:text="#{stat.active}"></span><span class="ui-stat__value" th:text="${activeCount}"></span><span class="ui-subtle" th:text="#{stat.active.sub}"></span></div>
+        <div class="ui-card ui-card__body ui-stat"><span class="ui-muted" th:text="#{stat.open}"></span><span class="ui-stat__value" th:text="${totals.open()}"></span><span class="ui-subtle" th:text="#{stat.open.sub(${totals.dueSoon()})}"></span></div>
+        <div class="ui-card ui-card__body ui-stat"><span class="ui-muted" th:text="#{item.status.in_progress}"></span><span class="ui-stat__value" th:text="${totals.inProgress()}"></span><span class="ui-subtle" th:text="#{stat.progress.sub(${totals.people()})}"></span></div>
+        <div class="ui-card ui-card__body ui-stat"><span class="ui-muted" th:text="#{item.status.blocked}"></span><span class="ui-stat__value" th:text="${totals.blocked()}"></span><span class="ui-subtle" th:text="#{stat.blocked.sub}"></span></div>
+    </div>
+
+    <div class="ui-toolbar">
+        <form class="ui-search" th:attr="hx-get=${v.url()}" hx-target="#projects-results" hx-select="#projects-results" hx-swap="outerHTML" hx-push-url="true"
+              hx-trigger="submit, input changed delay:300ms from:#projects-q">
+            <svg class="ui-icon" aria-hidden="true"><use href="/shell/icons.svg#search"></use></svg>
+            <input class="ui-input" type="search" id="projects-q" name="q" th:value="${q}" th:placeholder="#{search}" th:aria-label="#{search}">
+            <input type="hidden" name="status" th:value="${status}"><input type="hidden" name="view" th:value="${view}">
+        </form>
+        <nav class="ui-segment" th:aria-label="#{status}">
+            <a class="ui-segment__item" th:each="s : ${ {'active', 'deactivated', 'archived', ''} }" th:href="@{${v.url()}(status=${s},view=${view},q=${q})}"
+               th:attr="aria-current=${status == s} ? 'page'"><span th:text="${s == ''} ? #{status.all} : #{|project.status.${s}|}"></span><span class="ui-tab__count" th:if="${s == 'active'}" th:text="${activeCount}"></span></a>
+        </nav>
+        <span class="ui-toolbar__spacer"></span>
+        <nav class="ui-segment" th:aria-label="#{view}">
+            <a class="ui-segment__item" th:each="m : ${ {'list', 'cards'} }" th:href="@{${v.url()}(status=${status},view=${m},q=${q})}" th:attr="aria-current=${view == m} ? 'page'">
+                <svg class="ui-icon" aria-hidden="true"><use th:attr="href=|/shell/icons.svg#${m == 'list' ? 'list' : 'app'}|"></use></svg><span th:text="#{|view.${m}|}"></span></a>
+        </nav>
+    </div>
+
+    <div id="projects-results">
+        <div class="ui-card ui-empty" th:if="${#lists.isEmpty(projects)}"><p class="ui-empty__title" th:text="#{project.none}"></p><p th:text="#{project.none.text}"></p></div>
+        <div class="ui-list" th:if="${view == 'list' and not #lists.isEmpty(projects)}">
+            <div class="ui-list__head projects-overview"><span th:text="#{name}"></span><span th:text="#{status}"></span><span th:text="#{progress}"></span><span th:text="#{team}"></span><span th:text="#{updated}"></span></div>
+            <div class="ui-row projects-overview" th:each="p : ${projects}" th:classappend="${v.rowTone(p.status())}">
+                <div class="ui-row__main"><span class="ui-tile" th:classappend="${v.tone(p.reference())}" th:text="${p.reference()}"></span>
+                    <div class="ui-row__text"><a class="ui-row__title ui-row__link" th:href="${v.url(p.reference())}" th:text="${p.name()}"></a><div class="ui-row__sub" th:text="${p.excerpt()}"></div></div></div>
+                <span th:class="${v.pill(p.status())}" th:text="#{|project.status.${p.status().value()}|}"></span>
+                <th:block th:replace="~{projects/parts :: progress(${progress[p.id()].progress()})}"></th:block>
+                <span class="ui-avatars"><th:block th:each="name : ${progress[p.id()].team()}"><th:block th:replace="~{projects/parts :: avatar(${name})}"></th:block></th:block></span>
+                <span class="ui-muted" th:text="${v.date(p.updatedAt())}"></span>
+            </div>
+        </div>
+        <div class="ui-grid ui-grid--wide" th:if="${view == 'cards' and not #lists.isEmpty(projects)}">
+            <a class="ui-card ui-card--link ui-card__body ui-stack" th:each="p : ${projects}" th:href="${v.url(p.reference())}">
+                <span class="ui-row__main"><span class="ui-tile" th:classappend="${v.tone(p.reference())}" th:text="${p.reference()}"></span>
+                    <span class="ui-row__text"><strong th:text="${p.name()}"></strong><span class="ui-row__sub projects-block" th:text="${p.excerpt()}"></span></span></span>
+                <th:block th:replace="~{projects/parts :: progress(${progress[p.id()].progress()})}"></th:block>
+                <span class="ui-toolbar"><span th:class="${v.pill(p.status())}" th:text="#{|project.status.${p.status().value()}|}"></span><span class="ui-toolbar__spacer"></span>
+                    <span class="ui-avatars"><th:block th:each="name : ${progress[p.id()].team()}"><th:block th:replace="~{projects/parts :: avatar(${name})}"></th:block></th:block></span></span>
+            </a>
+        </div>
+    </div>
+
+    <dialog class="ui-dialog" id="projects-new" th:if="${admin}">
+        <form th:attr="hx-post=${v.url('projects')}" hx-target="find .projects-error" hx-swap="innerHTML">
+            <div class="ui-panel__header"><h2 class="ui-panel__title" th:text="#{project.new}"></h2></div>
+            <div class="ui-panel__body">
+                <label class="ui-field"><span class="ui-field__label" th:text="#{name}"></span><input class="ui-input" name="name" required maxlength="200"></label>
+                <label class="ui-field"><span class="ui-field__label" th:text="#{project.code}"></span><input class="ui-input" name="shortCode" pattern="[A-Za-z0-9]{2,6}" maxlength="6"><span class="ui-field__hint" th:text="#{project.code.hint}"></span></label>
+                <th:block th:replace="~{projects/parts :: description('')}"></th:block>
+                <label class="ui-field"><span class="ui-field__label" th:text="#{labels}"></span><input class="ui-input" name="labels"><span class="ui-field__hint" th:text="#{labels.hint}"></span></label>
+                <div class="projects-error"></div>
+            </div>
+            <th:block th:replace="~{projects/parts :: footer(#{create})}"></th:block>
+        </form>
+    </dialog>
+</div>

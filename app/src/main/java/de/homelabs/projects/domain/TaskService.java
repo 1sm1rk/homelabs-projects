@@ -29,9 +29,11 @@ public class TaskService {
     private final LabelService labels;
     private final ActivityService activities;
     private final UserDirectory users;
+    private final AccessService access;
 
     public TaskService(TaskRepository tasks, ProjectService projects, EntityLookup lookup, LabelService labels,
-            ActivityService activities, UserDirectory users) {
+            ActivityService activities, UserDirectory users, AccessService access) {
+        this.access = access;
         this.tasks = tasks;
         this.projects = projects;
         this.lookup = lookup;
@@ -86,7 +88,7 @@ public class TaskService {
                 : lookup.requireWorkPackage(filter.workPackage()).id();
         List<ItemSummary> found = tasks.find(filter.project(), workPackageId, filter.statuses(),
                 caller.assigneeSub(filter.assignee()), filter.dueBefore(), filter.query(),
-                filter.includeInactiveProjects(), filter.limit());
+                filter.includeInactiveProjects(), access.restrictedTo(), filter.limit());
         Map<String, String> names = users.names(found.stream().map(ItemSummary::assigneeSub)
                 .filter(Objects::nonNull).toList());
         return found.stream()

@@ -28,9 +28,11 @@ public class WorkPackageService {
     private final LabelService labels;
     private final ActivityService activities;
     private final UserDirectory users;
+    private final AccessService access;
 
     public WorkPackageService(WorkPackageRepository workPackages, ProjectService projects, EntityLookup lookup,
-            LabelService labels, ActivityService activities, UserDirectory users) {
+            LabelService labels, ActivityService activities, UserDirectory users, AccessService access) {
+        this.access = access;
         this.workPackages = workPackages;
         this.projects = projects;
         this.lookup = lookup;
@@ -80,7 +82,7 @@ public class WorkPackageService {
 
     public List<ItemSummary> find(Filter filter, Caller caller) {
         List<ItemSummary> found = workPackages.find(filter.project(), filter.statuses(),
-                caller.assigneeSub(filter.assignee()), filter.query(), filter.includeInactiveProjects(),
+                caller.assigneeSub(filter.assignee()), filter.query(), filter.includeInactiveProjects(), access.restrictedTo(),
                 filter.limit());
         Map<String, String> names = users.names(found.stream().map(ItemSummary::assigneeSub)
                 .filter(Objects::nonNull).toList());
